@@ -1,1 +1,3 @@
 # SMTP-service
+Testing
+go test ./...
