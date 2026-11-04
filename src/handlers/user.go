@@ -26,6 +26,41 @@ func RegisterUser(db *gorm.DB) gin.HandlerFunc {
 	}
 }
 
+type SearchEmailsRequest struct {
+	Email string `json:"search" binding:"required"`
+}
+
+func IfExistsEmails(db *gorm.DB) gin.HandlerFunc {
+	// @Summary Check if an email exists in database
+	// @Param Email body SearchEmailsRequest true "Email to search for"
+	// @Success 200 map[string]bool
+	// @Failure 400 map[string]string
+	// @Failure 500 map[string]string
+	// @Router /user/exists [post]
+	return func(c *gin.Context) {
+		var req SearchEmailsRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		var users []models.User
+		if err := db.Where("email = ?", req.Email).Find(&users).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+
+		if len(users) > 0 { // IDK how it could be more than 1, but just in case
+			c.JSON(http.StatusOK, gin.H{"exists": true})
+			return
+		}
+		if len(users) == 0 {
+			c.JSON(http.StatusOK, gin.H{"exists": false})
+			return
+		}
+	}
+}
+
 type DeleteUserRequest struct {
 	Id int `json:"id" binding:"required"`
 }

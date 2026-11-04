@@ -67,6 +67,40 @@ func TestRegisterUser(t *testing.T) {
 	t.Logf("registered user ID: %d", userID)
 }
 
+func TestIfExistsEmails(t *testing.T) {
+	db := getTestDB(t)
+	r := router.New(db)
+	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"test@example.com"}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	r.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	}
+	if response.Body.String() != `{"exists":true}` {
+		t.Fatalf("expected response body %s, got %s", `{"exists":true}`, response.Body.String())
+	}
+}
+
+func TestIfExistsEmailsNotFound(t *testing.T) {
+	db := getTestDB(t)
+	r := router.New(db)
+	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"nonexistent@example.com"}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	r.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	}
+	if response.Body.String() != `{"exists":false}` {
+		t.Fatalf("expected response body %s, got %s", `{"exists":false}`, response.Body.String())
+	}
+}
+
 func TestDeleteUser(t *testing.T) {
 	db := getTestDB(t)
 	r := router.New(db)

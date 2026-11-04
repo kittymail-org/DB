@@ -18,6 +18,7 @@ func New(db *gorm.DB) *gin.Engine {
 		user := r.Group("/user")
 		user.POST("/register", handlers.RegisterUser(db))
 		user.DELETE("/delete", handlers.DeleteUser(db))
+		user.POST("/exists", handlers.IfExistsEmails(db))
 	}
 
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
