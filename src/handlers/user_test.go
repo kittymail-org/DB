@@ -1,14 +1,18 @@
 package handlers_test
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
+	"kittymail-database/router"
+
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"kittymail-database/router"
 )
 
 func getTestDB(t *testing.T) *gorm.DB {
@@ -35,6 +39,8 @@ func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
 	}
 }
 
+var userID int
+
 func TestRegisterUser(t *testing.T) {
 	db := getTestDB(t)
 	r := router.New(db)
@@ -47,12 +53,24 @@ func TestRegisterUser(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
+	body, error := io.ReadAll(response.Body)
+	if error != nil {
+		t.Fatalf("failed to read response body: %v", error)
+	}
+	var result struct {
+		ID int
+	}
+	if err := json.Unmarshal(body, &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	userID = result.ID
+	t.Logf("registered user ID: %d", userID)
 }
 
 func TestDeleteUser(t *testing.T) {
 	db := getTestDB(t)
 	r := router.New(db)
-	req := httptest.NewRequest(http.MethodDelete, "/user/delete", strings.NewReader(`{"email":"test@example.com"}`))
+	req := httptest.NewRequest(http.MethodDelete, "/user/delete", strings.NewReader(`{"id":`+strconv.Itoa(userID)+`}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	r.ServeHTTP(response, req)
@@ -60,4 +78,10 @@ func TestDeleteUser(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
+}
+
+func TestCleanup(t *testing.T){
+	db := getTestDB(t)
+	db.Exec("DELETE FROM users")
+	db.Exec("DELETE FROM mails")
 }

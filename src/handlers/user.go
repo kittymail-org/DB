@@ -22,24 +22,24 @@ func RegisterUser(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"message": "User registered successfully"})
+		c.JSON(http.StatusOK, gin.H{"message": "User registered successfully", "Id": user.ID})
 	}
 }
 
 type DeleteUserRequest struct {
-	Email string `json:"email" binding:"required,email"`
+	Id int `json:"id" binding:"required"`
 }
 
 func DeleteUser(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var email DeleteUserRequest
-		if err := c.ShouldBindJSON(&email); err != nil {
+		var id DeleteUserRequest
+		if err := c.ShouldBindJSON(&id); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 		
 		var remove_user models.User
-		err := db.Where("email = ?", email.Email).First(&remove_user).Error
+		err := db.Where("id = ?", id.Id).First(&remove_user).Error
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
 				c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
