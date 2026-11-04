@@ -1,13 +1,30 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
+	"strings"
 
 	"kittymail-database/models"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
+
+func isDuplicateKeyError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return true
+	}
+
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "duplicate") ||
+		strings.Contains(msg, "unique constraint") ||
+		strings.Contains(msg, "already exists")
+}
 
 // @Summary Register a new user
 // @Param user body models.User true "User to register"
@@ -24,6 +41,10 @@ func RegisterUser(db *gorm.DB) gin.HandlerFunc {
 		}
 
 		if err := db.Create(&user).Error; err != nil {
+			if isDuplicateKeyError(err) {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Email already exists"})
+				return
+			}
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

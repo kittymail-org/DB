@@ -67,6 +67,20 @@ func TestRegisterUser(t *testing.T) {
 	t.Logf("registered user ID: %d", userID)
 }
 
+func TestRegisterUserDuplicate(t *testing.T) {
+	db := getTestDB(t)
+	r := router.New(db)
+	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"email":"test@example.com","password":"c2VjcmV0"}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	r.ServeHTTP(response, req)
+
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
+	}
+}
+
 func TestIfExistsEmails(t *testing.T) {
 	db := getTestDB(t)
 	r := router.New(db)
