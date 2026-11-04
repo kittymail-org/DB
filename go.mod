@@ -1,4 +1,4 @@
-module kittymail.org
+module kittymail-database
 
 go 1.27.0
 

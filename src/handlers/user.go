@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 
-	"kittymail.org/internal/models"
+	"kittymail-database/src/models"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

@@ -1,14 +1,14 @@
 package router
 
 import (
-	"kittymail.org/internal/handlers"
+	"kittymail-database/src/handlers"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 	swaggerFiles "github.com/swaggo/files"
-    ginSwagger "github.com/swaggo/gin-swagger"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
-    _ "kittymail.org/docs"
+	_ "kittymail-database/src/docs"
 )
 
 func New(db *gorm.DB) *gin.Engine {
