@@ -1,3 +1,6 @@
+// @title Kittymail API
+// @version 1.0
+// @BasePath /
 package main
 
 import (

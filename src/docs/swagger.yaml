@@ -1,4 +1,116 @@
+basePath: /
+definitions:
+  handlers.DeleteUserRequest:
+    properties:
+      id:
+        type: integer
+    required:
+    - id
+    type: object
+  handlers.SearchEmailsRequest:
+    properties:
+      search:
+        type: string
+    required:
+    - search
+    type: object
+  models.User:
+    type: object
 info:
   contact: {}
-paths: {}
+  title: Kittymail API
+  version: "1.0"
+paths:
+  /user/delete:
+    delete:
+      parameters:
+      - description: User ID
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.DeleteUserRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Delete a user
+  /user/exists:
+    post:
+      parameters:
+      - description: Email to search for
+        in: body
+        name: Email
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.SearchEmailsRequest'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Check if an email exists in database
+  /user/register:
+    post:
+      parameters:
+      - description: User to register
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register a new user
 swagger: "2.0"

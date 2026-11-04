@@ -9,6 +9,12 @@ import (
 	"gorm.io/gorm"
 )
 
+// @Summary Register a new user
+// @Param user body models.User true "User to register"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /user/register [post]
 func RegisterUser(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var user models.User
@@ -22,7 +28,7 @@ func RegisterUser(db *gorm.DB) gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"message": "User registered successfully", "Id": user.ID})
+		c.JSON(http.StatusOK, gin.H{"Id": user.ID})
 	}
 }
 
@@ -30,13 +36,13 @@ type SearchEmailsRequest struct {
 	Email string `json:"search" binding:"required"`
 }
 
+// @Summary Check if an email exists in database
+// @Param Email body SearchEmailsRequest true "Email to search for"
+// @Success 200 {object} map[string]bool
+// @Failure 400 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /user/exists [post]
 func IfExistsEmails(db *gorm.DB) gin.HandlerFunc {
-	// @Summary Check if an email exists in database
-	// @Param Email body SearchEmailsRequest true "Email to search for"
-	// @Success 200 map[string]bool
-	// @Failure 400 map[string]string
-	// @Failure 500 map[string]string
-	// @Router /user/exists [post]
 	return func(c *gin.Context) {
 		var req SearchEmailsRequest
 		if err := c.ShouldBindJSON(&req); err != nil {
@@ -65,6 +71,13 @@ type DeleteUserRequest struct {
 	Id int `json:"id" binding:"required"`
 }
 
+// @Summary Delete a user
+// @Param request body DeleteUserRequest true "User ID"
+// @Success 200 {object} map[string]string
+// @Failure 400 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Failure 500 {object} map[string]string
+// @Router /user/delete [delete]
 func DeleteUser(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var id DeleteUserRequest
