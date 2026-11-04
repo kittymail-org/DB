@@ -3,22 +3,25 @@ package handlers_test
 import (
 	"encoding/json"
 	"io"
+	"kittymail-database/handlers"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
 
-	"kittymail-database/router"
-
+	"github.com/gin-gonic/gin"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 func getTestDB(t *testing.T) *gorm.DB {
+	// TODO Load DSN from environment
 	db, err := gorm.Open(postgres.Open("host=localhost user=APP password=APP dbname=APP port=5432 sslmode=disable"), &gorm.Config{
 		DryRun:               false,
 		DisableAutomaticPing: true,
+		Logger:               logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
 		t.Fatalf("failed to open test database: %v", err)
@@ -26,13 +29,25 @@ func getTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func getTestRouter(db *gorm.DB) *gin.Engine {
+	gin.SetMode(gin.ReleaseMode)
+	router := gin.New()
+	handlers := handlers.NewHandlers(db)
+	handlers.Load(router)
+	return router
+}
+
+
 func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
-	r := router.New(nil)
+	db := getTestDB(t)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader("{"))
 	req.Header.Set("Content-Type", "application/json")
+
 	response := httptest.NewRecorder()
 
-	r.ServeHTTP(response, req)
+	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
@@ -43,12 +58,13 @@ var userID int
 
 func TestRegisterUser(t *testing.T) {
 	db := getTestDB(t)
-	r := router.New(db)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"email":"test@example.com","password":"c2VjcmV0"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
-	r.ServeHTTP(response, req)
+	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -69,26 +85,28 @@ func TestRegisterUser(t *testing.T) {
 
 func TestRegisterUserDuplicate(t *testing.T) {
 	db := getTestDB(t)
-	r := router.New(db)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"email":"test@example.com","password":"c2VjcmV0"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
-	r.ServeHTTP(response, req)
+	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusBadRequest {
-		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
+	if response.Code != http.StatusNotAcceptable {
+		t.Fatalf("expected status %d, got %d", http.StatusNotAcceptable, response.Code)
 	}
 }
 
 func TestIfExistsEmails(t *testing.T) {
 	db := getTestDB(t)
-	r := router.New(db)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"test@example.com"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
-	r.ServeHTTP(response, req)
+	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -100,12 +118,13 @@ func TestIfExistsEmails(t *testing.T) {
 
 func TestIfExistsEmailsNotFound(t *testing.T) {
 	db := getTestDB(t)
-	r := router.New(db)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"nonexistent@example.com"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
-	r.ServeHTTP(response, req)
+	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
@@ -117,18 +136,20 @@ func TestIfExistsEmailsNotFound(t *testing.T) {
 
 func TestDeleteUser(t *testing.T) {
 	db := getTestDB(t)
-	r := router.New(db)
+	router := getTestRouter(db)
+
 	req := httptest.NewRequest(http.MethodDelete, "/user/delete", strings.NewReader(`{"id":`+strconv.Itoa(userID)+`}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
-	r.ServeHTTP(response, req)
+
+	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
 }
 
-func TestCleanup(t *testing.T){
+func TestCleanup(t *testing.T) {
 	db := getTestDB(t)
 	db.Exec("DELETE FROM users")
 	db.Exec("DELETE FROM mails")

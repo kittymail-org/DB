@@ -2,6 +2,7 @@ package config
 
 import "os"
 
+// TODO Read DSN from environment
 const defaultDSN = "host=localhost user=APP password=APP dbname=APP port=5432 sslmode=disable TimeZone=Europe/Warsaw" //ikik
 
 type Config struct {

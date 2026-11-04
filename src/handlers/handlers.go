@@ -1,0 +1,23 @@
+package handlers
+
+import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+
+	_ "kittymail-database/docs"
+)
+
+type Handlers struct {
+	DB *gorm.DB
+}
+
+func NewHandlers(db *gorm.DB) *Handlers {
+	return &Handlers{DB: db}
+}
+
+func (h *Handlers) Load(router *gin.Engine) {
+	user := router.Group("/user")
+	user.POST("/register", h.RegisterUser)
+	user.DELETE("/delete", h.DeleteUser)
+	user.POST("/exists", h.IfExistsEmails)
+}
