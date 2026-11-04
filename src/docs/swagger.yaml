@@ -1,18 +1,15 @@
 basePath: /
 definitions:
-  handlers.DeleteUserRequest:
+  handlers.GetUserResponse:
     properties:
+      email:
+        type: string
       id:
         type: integer
-    required:
-    - id
-    type: object
-  handlers.SearchEmailsRequest:
-    properties:
-      search:
-        type: string
-    required:
-    - search
+      password:
+        items:
+          type: integer
+        type: array
     type: object
   models.User:
     type: object
@@ -21,96 +18,90 @@ info:
   title: Kittymail API
   version: "1.0"
 paths:
-  /user/delete:
+  /user/delete/{UserID}:
     delete:
       parameters:
       - description: User ID
-        in: body
-        name: request
+        in: path
+        name: UserID
         required: true
-        schema:
-          $ref: '#/definitions/handlers.DeleteUserRequest'
+        type: integer
       responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+        "202":
+          description: Accepted
         "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Missing arguments
         "404":
-          description: Not Found
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: User not found
         "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Could not delete user
       summary: Delete a user
+      tags:
+      - User
   /user/exists:
     post:
       parameters:
       - description: Email to search for
-        in: body
+        in: query
         name: Email
         required: true
-        schema:
-          $ref: '#/definitions/handlers.SearchEmailsRequest'
+        type: string
       responses:
         "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: boolean
-            type: object
+          description: User exists
         "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Missing arugments
+        "404":
+          description: User not found
         "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Failed to look up emails
       summary: Check if an email exists in database
+      tags:
+      - User
+  /user/get:
+    get:
+      parameters:
+      - description: Email of the user to get
+        in: query
+        name: Email
+        required: true
+        type: string
+      responses:
+        "200":
+          description: Returns the user data
+          schema:
+            $ref: '#/definitions/handlers.GetUserResponse'
+        "400":
+          description: Missing arguments
+        "404":
+          description: User not found
+        "500":
+          description: Could not retrieve user
+      summary: Get a user
+      tags:
+      - User
   /user/register:
     post:
       parameters:
       - description: User to register
         in: body
-        name: user
+        name: User
         required: true
         schema:
           $ref: '#/definitions/models.User'
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           schema:
             additionalProperties: true
             type: object
         "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Missing Arguments
+        "406":
+          description: Email already exists
         "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+          description: Could not create user
       summary: Register a new user
+      tags:
+      - User
 swagger: "2.0"

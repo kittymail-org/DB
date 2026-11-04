@@ -16,6 +16,9 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+// TODO Make each test independent
+// TODO Load only the required endpoints?
+
 func getTestDB(t *testing.T) *gorm.DB {
 	// TODO Load DSN from environment
 	db, err := gorm.Open(postgres.Open("host=localhost user=APP password=APP dbname=APP port=5432 sslmode=disable"), &gorm.Config{
@@ -36,7 +39,6 @@ func getTestRouter(db *gorm.DB) *gin.Engine {
 	handlers.Load(router)
 	return router
 }
-
 
 func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
 	db := getTestDB(t)
@@ -102,7 +104,7 @@ func TestIfExistsEmails(t *testing.T) {
 	db := getTestDB(t)
 	router := getTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"test@example.com"}`))
+	req := httptest.NewRequest(http.MethodPost, "/user/exists?Email=test@example.com", nil)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -110,9 +112,6 @@ func TestIfExistsEmails(t *testing.T) {
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
-	}
-	if response.Body.String() != `{"exists":true}` {
-		t.Fatalf("expected response body %s, got %s", `{"exists":true}`, response.Body.String())
 	}
 }
 
@@ -120,7 +119,22 @@ func TestIfExistsEmailsNotFound(t *testing.T) {
 	db := getTestDB(t)
 	router := getTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodPost, "/user/exists", strings.NewReader(`{"search":"nonexistent@example.com"}`))
+	req := httptest.NewRequest(http.MethodPost, "/user/exists?Email=nonexistent@example.com", nil)
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("expected status %d, got %d", http.StatusNotFound, response.Code)
+	}
+}
+
+func TestGetUser(t *testing.T) {
+	db := getTestDB(t)
+	router := getTestRouter(db)
+
+	req := httptest.NewRequest(http.MethodGet, "/user/get?Email=test@example.com", nil)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -129,16 +143,13 @@ func TestIfExistsEmailsNotFound(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
-	if response.Body.String() != `{"exists":false}` {
-		t.Fatalf("expected response body %s, got %s", `{"exists":false}`, response.Body.String())
-	}
 }
 
 func TestDeleteUser(t *testing.T) {
 	db := getTestDB(t)
 	router := getTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodDelete, "/user/delete", strings.NewReader(`{"id":`+strconv.Itoa(userID)+`}`))
+	req := httptest.NewRequest(http.MethodDelete, "/user/delete/"+strconv.Itoa(userID), nil)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 

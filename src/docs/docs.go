@@ -15,112 +15,112 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/user/delete": {
+        "/user/delete/{UserID}": {
             "delete": {
+                "tags": [
+                    "User"
+                ],
                 "summary": "Delete a user",
                 "parameters": [
                     {
+                        "type": "integer",
                         "description": "User ID",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handlers.DeleteUserRequest"
-                        }
+                        "name": "UserID",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                    "202": {
+                        "description": "Accepted"
                     },
                     "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Missing arguments"
                     },
                     "404": {
-                        "description": "Not Found",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "User not found"
                     },
                     "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Could not delete user"
                     }
                 }
             }
         },
         "/user/exists": {
             "post": {
+                "tags": [
+                    "User"
+                ],
                 "summary": "Check if an email exists in database",
                 "parameters": [
                     {
+                        "type": "string",
                         "description": "Email to search for",
                         "name": "Email",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handlers.SearchEmailsRequest"
-                        }
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "User exists"
+                    },
+                    "400": {
+                        "description": "Missing arugments"
+                    },
+                    "404": {
+                        "description": "User not found"
+                    },
+                    "500": {
+                        "description": "Failed to look up emails"
+                    }
+                }
+            }
+        },
+        "/user/get": {
+            "get": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Get a user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Email of the user to get",
+                        "name": "Email",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Returns the user data",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "boolean"
-                            }
+                            "$ref": "#/definitions/handlers.GetUserResponse"
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Missing arguments"
+                    },
+                    "404": {
+                        "description": "User not found"
                     },
                     "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Could not retrieve user"
                     }
                 }
             }
         },
         "/user/register": {
             "post": {
+                "tags": [
+                    "User"
+                ],
                 "summary": "Register a new user",
                 "parameters": [
                     {
                         "description": "User to register",
-                        "name": "user",
+                        "name": "User",
                         "in": "body",
                         "required": true,
                         "schema": {
@@ -129,55 +129,41 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
+                    "201": {
+                        "description": "Created",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
                         }
                     },
                     "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Missing Arguments"
+                    },
+                    "406": {
+                        "description": "Email already exists"
                     },
                     "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
+                        "description": "Could not create user"
                     }
                 }
             }
         }
     },
     "definitions": {
-        "handlers.DeleteUserRequest": {
+        "handlers.GetUserResponse": {
             "type": "object",
-            "required": [
-                "id"
-            ],
             "properties": {
+                "email": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer"
-                }
-            }
-        },
-        "handlers.SearchEmailsRequest": {
-            "type": "object",
-            "required": [
-                "search"
-            ],
-            "properties": {
-                "search": {
-                    "type": "string"
+                },
+                "password": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },

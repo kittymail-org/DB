@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -26,8 +27,10 @@ func isDuplicateKeyError(err error) bool {
 		strings.Contains(msg, "already exists")
 }
 
+// TODO Use different param type (this one results in infinite recursion)
 // @Summary Register a new user
-// @Param user body models.User true "User to register"
+// @Tags User
+// @Param User body models.User true "User to register"
 // @Success 201 {object} map[string]any
 // @Failure 400 "Missing Arguments"
 // @Failure 406 "Email already exists"
@@ -41,87 +44,99 @@ func (h *Handlers) RegisterUser(c *gin.Context) {
 
 	if err := h.DB.Create(&user).Error; err != nil {
 		if isDuplicateKeyError(err) {
-			c.JSON(http.StatusNotAcceptable, gin.H{})
+			c.JSON(http.StatusNotAcceptable, nil)
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{})
+		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"Id": user.ID})
 }
 
-type SearchEmailsRequest struct {
-	Email string `json:"search" binding:"required"`
-}
-
-type SearchEmailsResponse struct {
-	Exists bool `json:"exists"`
-}
-
 // @Summary Check if an email exists in database
-// @Param Email body SearchEmailsRequest true "Email to search for"
-// @Success 200 {object} SearchEmailsResponse "Searched Emails"
-// @Failure 400 {object} "Missing arugments"
-// @Failure 500 {object} "Failed to look up emails"
+// @Tags User
+// @Param Email query string true "Email to search for"
+// @Success 200 "User exists"
+// @Failure 400 "Missing arugments"
+// @Failure 404 "User not found"
+// @Failure 500 "Failed to look up emails"
 // @Router /user/exists [post]
 func (h *Handlers) IfExistsEmails(c *gin.Context) {
-	var req SearchEmailsRequest
-	if err := c.BindJSON(&req); err != nil {
+	email := c.Query("Email")
+
+	var user models.User
+	if err := h.DB.Where("email = ?", email).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, nil)
+			return
+		}
+		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
 
-	var users []models.User
-	if err := h.DB.Where("email = ?", req.Email).Find(&users).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{})
-		return
-	}
-
-	if len(users) > 0 { // IDK how it could be more than 1, but just in case
-		c.JSON(http.StatusOK, SearchEmailsResponse{Exists: true})
-		return
-	}
-	if len(users) == 0 {
-		c.JSON(http.StatusOK, SearchEmailsResponse{Exists: false})
-		return
-	}
+	c.JSON(http.StatusOK, nil)
 }
 
-type DeleteUserRequest struct {
-	Id int `json:"id" binding:"required"`
+type GetUserResponse struct {
+	ID       uint   `json:"id"`
+	Email    string `json:"email"`
+	Password []byte `json:"password"`
+}
+
+// @Summary Get a user
+// @Tags User
+// @Param Email query string true "Email of the user to get"
+// @Success 200 {object} GetUserResponse "Returns the user data"
+// @Failure 400 "Missing arguments"
+// @Failure 404 "User not found"
+// @Failure 500 "Could not retrieve user"
+// @Router /user/get [get]
+func (h *Handlers) GetUser(c *gin.Context) {
+	email := c.Query("Email")
+
+	fmt.Println(email)
+
+	var user models.User
+	if err := h.DB.Where("email = ?", email).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, nil)
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, nil)
+		return
+	}
+
+	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Email: user.Email, Password: user.Password})
 }
 
 // @Summary Delete a user
-// @Param request body DeleteUserRequest true "User ID"
+// @Tags User
+// @Param UserID path uint true "User ID"
 // @Success 202
-// @Failure 400 {object} map[string]string
-// @Failure 404 {object} map[string]string
-// @Failure 500 {object} map[string]string
-// @Router /user/delete [delete]
+// @Failure 400 "Missing arguments"
+// @Failure 404 "User not found"
+// @Failure 500 "Could not delete user"
+// @Router /user/delete/{UserID} [delete]
 func (h *Handlers) DeleteUser(c *gin.Context) {
-	var id DeleteUserRequest
-	if err := c.ShouldBindJSON(&id); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	var remove_user models.User
-	err := h.DB.Where("id = ?", id.Id).First(&remove_user).Error
+	userID := c.Param("userID")
+	var removeUser models.User
+	err := h.DB.Where("id = ?", userID).First(&removeUser).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+			c.JSON(http.StatusNotFound, nil)
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
-	h.DB.Find(&remove_user)
+	h.DB.Find(&removeUser)
 
-	if err := h.DB.Unscoped().Delete(&remove_user).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+	if err := h.DB.Unscoped().Delete(&removeUser).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{})
+	c.JSON(http.StatusAccepted, nil)
 }
-
