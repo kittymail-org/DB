@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"kittymail-database/src/router"
+	"kittymail-database/router"
 )
 
 func getTestDB(t *testing.T) *gorm.DB {

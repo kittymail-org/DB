@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"kittymail-database/src/config"
-	"kittymail-database/src/database"
-	"kittymail-database/src/router"
+	"kittymail-database/config"
+	"kittymail-database/database"
+	"kittymail-database/router"
 )
 
 func main() {

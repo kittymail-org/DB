@@ -1,8 +1,8 @@
 package database
 
 import (
-	"kittymail-database/src/config"
-	"kittymail-database/src/models"
+	"kittymail-database/config"
+	"kittymail-database/models"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
