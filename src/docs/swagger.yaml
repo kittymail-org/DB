@@ -11,6 +11,17 @@ definitions:
           type: integer
         type: array
     type: object
+  handlers.MailRequest:
+    properties:
+      body:
+        type: string
+      from:
+        type: string
+      title:
+        type: string
+      to:
+        type: string
+    type: object
   models.User:
     type: object
 info:
@@ -18,6 +29,67 @@ info:
   title: Kittymail API
   version: "1.0"
 paths:
+  /mail/create:
+    post:
+      parameters:
+      - description: Mail to store
+        in: body
+        name: Mail
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.MailRequest'
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Invalid request body
+        "500":
+          description: Could not store mail
+      summary: Store a mail in the database
+      tags:
+      - Mail
+  /mail/delete/{mailID}:
+    delete:
+      parameters:
+      - description: Mail ID
+        in: path
+        name: mailID
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+        "500":
+          description: Internal server error
+      summary: Remove Mail from database
+      tags:
+      - Mail
+  /mail/list/:userID/:offset/:limit:
+    get:
+      parameters:
+      - description: Recipient user ID
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: Number of mails to skip
+        in: path
+        name: offset
+        required: true
+        type: integer
+      - description: Maximum number of mails to return
+        in: path
+        name: limit
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Offset or limit is not a number
+      summary: Get a user's mail list
+      tags:
+      - Mail
   /user/delete/{UserID}:
     delete:
       parameters:
@@ -27,8 +99,8 @@ paths:
         required: true
         type: integer
       responses:
-        "202":
-          description: Accepted
+        "200":
+          description: OK
         "400":
           description: Missing arguments
         "404":

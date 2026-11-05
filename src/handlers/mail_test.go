@@ -8,6 +8,8 @@ import (
 	"testing"
 	"strconv"
 )
+var mailID uint
+var userIDMail uint
 
 func TestSetupMail(t *testing.T) {
 	db := getTestDB(t)
@@ -19,9 +21,9 @@ func TestSetupMail(t *testing.T) {
 	if err := db.Create(&user).Error; err != nil {
 		t.Fatalf("failed to create test user: %v", err)
 	}
+	userIDMail = user.ID
 }
 
-var mailID uint
 
 func TestStoreMail(t *testing.T) {
 	db := getTestDB(t)
@@ -50,6 +52,20 @@ func TestStoreMail(t *testing.T) {
 	}
 
 	mailID = stored.ID
+}
+
+func TestGetMails(t *testing.T) {
+		db := getTestDB(t)
+		router := getTestRouter(db)
+
+		req := httptest.NewRequest(http.MethodGet, "/mail/list/"+strconv.Itoa(int(userIDMail))+"/0/1", nil)
+		req.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, req)
+
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+		}
 }
 
 func TestDeleteMail(t *testing.T) {

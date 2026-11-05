@@ -15,6 +15,100 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/mail/create": {
+            "post": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Store a mail in the database",
+                "parameters": [
+                    {
+                        "description": "Mail to store",
+                        "name": "Mail",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.MailRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Invalid request body"
+                    },
+                    "500": {
+                        "description": "Could not store mail"
+                    }
+                }
+            }
+        },
+        "/mail/delete/{mailID}": {
+            "delete": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Remove Mail from database",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Mail ID",
+                        "name": "mailID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mail/list/:userID/:offset/:limit": {
+            "get": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Get a user's mail list",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Recipient user ID",
+                        "name": "userID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of mails to skip",
+                        "name": "offset",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum number of mails to return",
+                        "name": "limit",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Offset or limit is not a number"
+                    }
+                }
+            }
+        },
         "/user/delete/{UserID}": {
             "delete": {
                 "tags": [
@@ -31,8 +125,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "202": {
-                        "description": "Accepted"
+                    "200": {
+                        "description": "OK"
                     },
                     "400": {
                         "description": "Missing arguments"
@@ -164,6 +258,23 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
+                }
+            }
+        },
+        "handlers.MailRequest": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
                 }
             }
         },

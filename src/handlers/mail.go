@@ -3,10 +3,10 @@ package handlers
 import (
 	"fmt"
 
+	"github.com/gin-gonic/gin"
 	"kittymail-database/models"
 	"net/http"
-
-	"github.com/gin-gonic/gin"
+	"strconv"
 )
 
 type MailRequest struct {
@@ -22,7 +22,7 @@ type MailRequest struct {
 // @Success 200
 // @Failure 400 "Invalid request body"
 // @Failure 500 "Could not store mail"
-// @Router /mail/store [post]
+// @Router /mail/create [post]
 func (h *Handlers) StoreMail(c *gin.Context) {
 	var mail MailRequest
 	fmt.Println(mail.Title + mail.From + mail.To)
@@ -46,6 +46,36 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Mail stored successfully", "id": mailStore.ID})
 }
 
+// @Summary Get a user's mail list
+// @Tags Mail
+// @Param userID path string true "Recipient user ID"
+// @Param offset path int true "Number of mails to skip"
+// @Param limit path int true "Maximum number of mails to return"
+// @Success 200
+// @Failure 400 "Offset or limit is not a number"
+// @Router /mail/list/:userID/:offset/:limit [GET]
+func (h *Handlers) GetMails(c *gin.Context) {
+	userId := c.Param("userID")
+	offset := c.Param("offset")
+	limit := c.Param("limit")
+
+	offsetNum, err := strconv.Atoi(offset)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Offset is not a number"})
+		return
+	}
+	limitNum, err := strconv.Atoi(limit)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Limit is not a number"})
+		return
+	}
+
+	var mails []models.Mail
+	h.DB.Select("from", "title", "created_at").Find(&mails).Where("to = ?", userId).Offset(offsetNum).Limit(limitNum)
+
+	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mails})
+}
+
 type DeleteMailRequest struct {
 	ID uint `json:"id"`
 }
@@ -55,6 +85,7 @@ type DeleteMailRequest struct {
 // @Param mailID path uint true "Mail ID"
 // @Success 200
 // @Failure 500 "Internal server error"
+// @Router /mail/delete/{mailID} [delete]
 func (h *Handlers) DeleteMail(c *gin.Context) {
 	mailID := c.Param("mailID")
 
