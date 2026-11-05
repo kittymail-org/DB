@@ -26,5 +26,6 @@ func (h *Handlers) Load(router *gin.Engine) {
 	{
 		mail := router.Group("/mail")
 		mail.POST("/create", h.StoreMail)
+		mail.DELETE("/delete/:mailID", h.DeleteMail)
 	}
 }

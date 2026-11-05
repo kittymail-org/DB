@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"strconv"
 )
 
 func TestSetupMail(t *testing.T) {
@@ -19,6 +20,8 @@ func TestSetupMail(t *testing.T) {
 		t.Fatalf("failed to create test user: %v", err)
 	}
 }
+
+var mailID uint
 
 func TestStoreMail(t *testing.T) {
 	db := getTestDB(t)
@@ -44,6 +47,23 @@ func TestStoreMail(t *testing.T) {
 	if stored.From != "test@example.com" || stored.To != "recipient@127.0.0.1:8082" {
 		t.Fatalf("stored mail addresses = (%q, %q), want (%q, %q)",
 			stored.From, stored.To, "test@example.com", "recipient@127.0.0.1:8082")
+	}
+
+	mailID = stored.ID
+}
+
+func TestDeleteMail(t *testing.T) {
+	db := getTestDB(t)
+
+	router := getTestRouter(db)
+
+	req := httptest.NewRequest(http.MethodDelete, "/mail/delete/"+strconv.Itoa(int(mailID)), strings.NewReader(""))
+	req.Header.Set("Content-Type", "application/json")
+	respone := httptest.NewRecorder()
+	router.ServeHTTP(respone, req)
+
+	if respone.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, respone.Code)
 	}
 }
 
