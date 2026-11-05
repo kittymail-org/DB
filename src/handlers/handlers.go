@@ -28,5 +28,6 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mail.POST("/create", h.StoreMail)
 		mail.DELETE("/delete/:mailID", h.DeleteMail)
 		mail.GET("/list/:userID/:offset/:limit", h.GetMails)
+		mail.GET("/info/:mailID", h.GetMailInfo)
 	}
 }

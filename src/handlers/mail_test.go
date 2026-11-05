@@ -1,12 +1,13 @@
 package handlers_test
 
 import (
+	"fmt"
 	"kittymail-database/models"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
-	"strconv"
 )
 var mailID uint
 var userIDMail uint
@@ -63,6 +64,21 @@ func TestGetMails(t *testing.T) {
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, req)
 
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+		}
+}
+
+func TestGetMailInfo(t *testing.T) {
+		db := getTestDB(t)
+		router := getTestRouter(db)
+
+		req := httptest.NewRequest(http.MethodGet, "/mail/info/"+strconv.Itoa(int(mailID)), nil)
+		req.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, req)
+
+		fmt.Println(response.Body.String())
 		if response.Code != http.StatusOK {
 			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 		}

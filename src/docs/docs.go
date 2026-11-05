@@ -70,6 +70,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/mail/info/{mailID}": {
+            "get": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Gets all informations about specific email",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Mail ID",
+                        "name": "mailID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "ID Not Found"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        },
         "/mail/list/:userID/:offset/:limit": {
             "get": {
                 "tags": [

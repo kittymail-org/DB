@@ -3,10 +3,12 @@ package handlers
 import (
 	"fmt"
 
-	"github.com/gin-gonic/gin"
 	"kittymail-database/models"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type MailRequest struct {
@@ -71,9 +73,31 @@ func (h *Handlers) GetMails(c *gin.Context) {
 	}
 
 	var mails []models.Mail
-	h.DB.Select("from", "title", "created_at").Find(&mails).Where("to = ?", userId).Offset(offsetNum).Limit(limitNum)
+	h.DB.Select("id", "from", "title", "created_at").Find(&mails).Where("to = ?", userId).Offset(offsetNum).Limit(limitNum)
 
 	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mails})
+}
+
+// @Summary Gets all informations about specific email
+// @Tags Mail
+// @Param mailID path string true "Mail ID"
+// @Success 200
+// @Failure 404 "ID Not Found"
+// @Failure 500 "Internal Server Error"
+// @Router /mail/info/:mailID [GET]
+func (h *Handlers) GetMailInfo(c *gin.Context) {
+	mailId := c.Param("mailID")
+
+	var mail models.Mail
+	if err := h.DB.Where("id = ?", mailId).First(&mail).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": mailId + " Not Found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mail})
 }
 
 type DeleteMailRequest struct {

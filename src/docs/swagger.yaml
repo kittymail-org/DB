@@ -64,6 +64,24 @@ paths:
       summary: Remove Mail from database
       tags:
       - Mail
+  /mail/info/{mailID}:
+    get:
+      parameters:
+      - description: Mail ID
+        in: path
+        name: mailID
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: ID Not Found
+        "500":
+          description: Internal Server Error
+      summary: Gets all informations about specific email
+      tags:
+      - Mail
   /mail/list/:userID/:offset/:limit:
     get:
       parameters:
