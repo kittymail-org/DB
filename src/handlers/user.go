@@ -114,7 +114,7 @@ func (h *Handlers) GetUser(c *gin.Context) {
 // @Summary Delete a user
 // @Tags User
 // @Param UserID path uint true "User ID"
-// @Success 202
+// @Success 200
 // @Failure 400 "Missing arguments"
 // @Failure 404 "User not found"
 // @Failure 500 "Could not delete user"
@@ -133,10 +133,11 @@ func (h *Handlers) DeleteUser(c *gin.Context) {
 	}
 	h.DB.Find(&removeUser)
 
+	// Unscoped to bypass soft delete
 	if err := h.DB.Unscoped().Delete(&removeUser).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
 
-	c.JSON(http.StatusAccepted, nil)
+	c.JSON(http.StatusOK, nil)
 }

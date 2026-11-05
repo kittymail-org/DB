@@ -16,9 +16,15 @@ func NewHandlers(db *gorm.DB) *Handlers {
 }
 
 func (h *Handlers) Load(router *gin.Engine) {
-	user := router.Group("/user")
-	user.POST("/register", h.RegisterUser)
-	user.DELETE("/delete/:userID", h.DeleteUser)
-	user.POST("/exists", h.IfExistsEmails)
-	user.GET("/get", h.GetUser)
+	{
+		user := router.Group("/user")
+		user.POST("/register", h.RegisterUser)
+		user.DELETE("/delete/:userID", h.DeleteUser)
+		user.POST("/exists", h.IfExistsEmails)
+		user.GET("/get", h.GetUser)
+	}
+	{
+		mail := router.Group("/mail")
+		mail.POST("/create", h.StoreMail)
+	}
 }

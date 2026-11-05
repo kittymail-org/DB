@@ -160,8 +160,7 @@ func TestDeleteUser(t *testing.T) {
 	}
 }
 
-func TestCleanup(t *testing.T) {
+func TestCleanupUser(t *testing.T) {
 	db := getTestDB(t)
 	db.Exec("DELETE FROM users")
-	db.Exec("DELETE FROM mails")
 }
