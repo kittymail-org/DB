@@ -15,6 +15,36 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/draft/create": {
+            "post": {
+                "tags": [
+                    "Drafts"
+                ],
+                "summary": "Store drafts for email in work",
+                "parameters": [
+                    {
+                        "description": "Draft to store",
+                        "name": "Draft",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.Outgoing"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Invalid Request Body"
+                    },
+                    "500": {
+                        "description": "Internal Server Error"
+                    }
+                }
+            }
+        },
         "/mail/create": {
             "post": {
                 "tags": [
@@ -70,7 +100,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/mail/info/{mailID}": {
+        "/mail/info/:mailID": {
             "get": {
                 "tags": [
                     "Mail"
@@ -305,6 +335,9 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "models.Outgoing": {
+            "type": "object"
         },
         "models.User": {
             "type": "object"

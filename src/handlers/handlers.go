@@ -30,4 +30,8 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mail.GET("/list/:userID/:offset/:limit", h.GetMails)
 		mail.GET("/info/:mailID", h.GetMailInfo)
 	}
+	{
+		draft := router.Group("/draft")
+		draft.POST("/create", h.SaveDraft)
+	}
 }

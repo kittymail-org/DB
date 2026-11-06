@@ -4,18 +4,19 @@ import (
 	"gorm.io/gorm"
 )
 
-type Draft struct {
+type Outgoing struct {
 	gorm.Model
-	From  string `gorm:"not null;foreignKey:UserID"`
-	To    string
-	Title string
-	Body  string
+	From   string `gorm:"not null;foreignKey:UserID"`
+	To     string
+	Title  string
+	Body   string
+	IsSend bool `gorm:"default:false"`
 }
 
 type Mail struct {
 	gorm.Model
 	To    string `gorm:"not null;foreignKey:UserID"`
-	From  string
+	From  string `gorm:"not null"`
 	Title string
 	Body  string
 }

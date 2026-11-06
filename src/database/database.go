@@ -13,5 +13,5 @@ func Connect(cfg config.Database) (*gorm.DB, error) {
 }
 
 func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(&models.User{}, &models.Mail{}, &models.Draft{})
+	return db.AutoMigrate(&models.User{}, &models.Mail{}, &models.Outgoing{})
 }

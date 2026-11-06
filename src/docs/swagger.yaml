@@ -22,6 +22,8 @@ definitions:
       to:
         type: string
     type: object
+  models.Outgoing:
+    type: object
   models.User:
     type: object
 info:
@@ -29,6 +31,25 @@ info:
   title: Kittymail API
   version: "1.0"
 paths:
+  /draft/create:
+    post:
+      parameters:
+      - description: Draft to store
+        in: body
+        name: Draft
+        required: true
+        schema:
+          $ref: '#/definitions/models.Outgoing'
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Invalid Request Body
+        "500":
+          description: Internal Server Error
+      summary: Store drafts for email in work
+      tags:
+      - Drafts
   /mail/create:
     post:
       parameters:
@@ -64,7 +85,7 @@ paths:
       summary: Remove Mail from database
       tags:
       - Mail
-  /mail/info/{mailID}:
+  /mail/info/:mailID:
     get:
       parameters:
       - description: Mail ID
