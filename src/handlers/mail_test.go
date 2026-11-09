@@ -1,40 +1,34 @@
 package handlers_test
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
-	"kittymail-database/models"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"kittymail-database/handlers"
+	"kittymail-database/models"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
-var mailID uint
-var userIDMail uint
-
-func TestSetupMail(t *testing.T) {
-	db := getTestDB(t)
-
-	user := models.User{
-		Email:    "test@example.com",
-		Password: []byte("c2VjcmV0"),
-	}
-	if err := db.Create(&user).Error; err != nil {
-		t.Fatalf("failed to create test user: %v", err)
-	}
-	userIDMail = user.ID
-}
-
 
 func TestStoreMail(t *testing.T) {
-	db := getTestDB(t)
-	router := getTestRouter(db)
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
 
-	req := httptest.NewRequest(http.MethodPost, "/mail/create",
-		strings.NewReader(`{"From": "test@example.com",
-							"To": "recipient@127.0.0.1:8082",
-							"Title": "Test Subject",
-							"Body": "Test Body"}`))
+	router := gin.New()
+	router.POST("/mail/create", handlers.NewHandlers(db).StoreMail)
+	requestBody := fmt.Sprintf(
+		`{"from":"sender@example.com","to":["recipient@example.com"],"raw":"dGVzdCByYXc=","flags":["Seen"],"mailboxId":%d}`,
+		mailbox.ID,
+	)
+	req := httptest.NewRequest(http.MethodPost, "/mail/create", strings.NewReader(requestBody))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -43,69 +37,290 @@ func TestStoreMail(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var stored models.Mail
-	if err := db.Where("title = ? AND body = ?", "Test Subject", "Test Body").First(&stored).Error; err != nil {
-		t.Fatalf("mail was not stored: %v", err)
+	var result struct {
+		ID uint `json:"id"`
 	}
-	if stored.From != "test@example.com" || stored.To != "recipient@127.0.0.1:8082" {
-		t.Fatalf("stored mail addresses = (%q, %q), want (%q, %q)",
-			stored.From, stored.To, "test@example.com", "recipient@127.0.0.1:8082")
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	var stored models.Mail
+	if err := db.First(&stored, result.ID).Error; err != nil {
+		t.Fatalf("failed to load stored mail: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := db.Where("mail_id = ?", stored.ID).Delete(&models.MailToMailbox{}).Error; err != nil {
+			t.Errorf("failed to clean up mail association: %v", err)
+		}
+		if err := db.Unscoped().Delete(&stored).Error; err != nil {
+			t.Errorf("failed to clean up test mail: %v", err)
+		}
+	})
+	if stored.From != "sender@example.com" || len(stored.To) != 1 || stored.To[0] != "recipient@example.com" || string(stored.Raw) != "test raw" {
+		t.Errorf("stored mail = (from %q, to %q, raw %q), want (sender@example.com, recipient@example.com, test raw)",
+			stored.From, stored.To, stored.Raw)
+	}
+	if len(stored.Flags) != 1 || stored.Flags[0] != "Seen" {
+		t.Errorf("stored flags = %v, want [Seen]", stored.Flags)
+	}
+	if stored.UID != 1 {
+		t.Errorf("stored UID = %d, want 1", stored.UID)
+	}
+	var association models.MailToMailbox
+	if err := db.Where("mail_id = ? AND mailbox_id = ?", stored.ID, mailbox.ID).
+		First(&association).Error; err != nil {
+		t.Errorf("failed to find mail-to-mailbox association: %v", err)
 	}
 
-	mailID = stored.ID
+	var updatedMailbox models.Mailbox
+	if err := db.First(&updatedMailbox, mailbox.ID).Error; err != nil {
+		t.Fatalf("failed to reload mailbox: %v", err)
+	}
+	if updatedMailbox.UIDNext != 1 {
+		t.Errorf("mailbox UIDNext = %d, want 1", updatedMailbox.UIDNext)
+	}
+}
+
+func TestStoreMailRejectsUnknownMailbox(t *testing.T) {
+	db := getMailTestDB(t)
+	router := gin.New()
+	router.POST("/mail/create", handlers.NewHandlers(db).StoreMail)
+
+	req := httptest.NewRequest(http.MethodPost, "/mail/create",
+		strings.NewReader(`{"from":"sender@example.com","to":["recipient@example.com"],"mailboxId":999999999}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.Code, response.Body.String())
+	}
+}
+
+func TestStoreMailByAddress(t *testing.T) {
+	db := getMailTestDB(t)
+	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
+	mailboxes := []models.Mailbox{
+		{Owner: 987654321, Address: "first-" + suffix + "@example.com"},
+		{Owner: 987654321, Address: "second-" + suffix + "@example.com"},
+	}
+	for i := range mailboxes {
+		if err := db.Create(&mailboxes[i]).Error; err != nil {
+			t.Fatalf("failed to create test mailbox: %v", err)
+		}
+	}
+	var mailIDs []uint
+	t.Cleanup(func() {
+		if err := db.Where("mail_id IN ?", mailIDs).Delete(&models.MailToMailbox{}).Error; err != nil {
+			t.Errorf("failed to clean up mail associations: %v", err)
+		}
+		if err := db.Unscoped().Where("id IN ?", mailIDs).Delete(&models.Mail{}).Error; err != nil {
+			t.Errorf("failed to clean up test mails: %v", err)
+		}
+		if err := db.Unscoped().Where("id IN ?", []uint{mailboxes[0].ID, mailboxes[1].ID}).Delete(&models.Mailbox{}).Error; err != nil {
+			t.Errorf("failed to clean up test mailboxes: %v", err)
+		}
+	})
+
+	router := getTestRouter(db)
+	body, err := json.Marshal(handlers.MailRequestByAddress{
+		From:  "sender-" + suffix + "@example.com",
+		To:    []string{mailboxes[0].Address, mailboxes[1].Address},
+		Raw:   []byte("test message"),
+		Flags: []string{"Seen"},
+	})
+	if err != nil {
+		t.Fatalf("failed to encode request: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/mail/create-by-address", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+	var result struct {
+		IDs []uint `json:"ids"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if len(result.IDs) != 2 {
+		t.Fatalf("expected 2 stored mail IDs, got %v", result.IDs)
+	}
+	mailIDs = result.IDs
+
+	for i, mailbox := range mailboxes {
+		var stored models.Mail
+		if err := db.First(&stored, mailIDs[i]).Error; err != nil {
+			t.Fatalf("failed to load mail for %q: %v", mailbox.Address, err)
+		}
+		if stored.From != "sender-"+suffix+"@example.com" || string(stored.Raw) != "test message" ||
+			len(stored.To) != 2 || stored.To[i] != mailbox.Address {
+			t.Errorf("stored mail for %q has unexpected content: %+v", mailbox.Address, stored)
+		}
+		if stored.UID != 1 {
+			t.Errorf("mail UID for %q = %d, want 1", mailbox.Address, stored.UID)
+		}
+
+		var association models.MailToMailbox
+		if err := db.Where("mail_id = ? AND mailbox_id = ?", stored.ID, mailbox.ID).
+			First(&association).Error; err != nil {
+			t.Errorf("mail %d is not associated with mailbox %d: %v", stored.ID, mailbox.ID, err)
+		}
+
+		var updatedMailbox models.Mailbox
+		if err := db.First(&updatedMailbox, mailbox.ID).Error; err != nil {
+			t.Fatalf("failed to reload mailbox %q: %v", mailbox.Address, err)
+		}
+		if updatedMailbox.UIDNext != 1 {
+			t.Errorf("UIDNext for %q = %d, want 1", mailbox.Address, updatedMailbox.UIDNext)
+		}
+	}
 }
 
 func TestGetMails(t *testing.T) {
-		db := getTestDB(t)
-		router := getTestRouter(db)
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
+	otherMailbox := createMailTestMailbox(t, db)
+	mail := createMailForMailbox(t, db, mailbox, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("first"),
+	})
+	createMailForMailbox(t, db, otherMailbox, models.Mail{
+		From: "other@example.com",
+		To:   []string{"other@example.com"},
+		Raw:  []byte("other"),
+	})
 
-		req := httptest.NewRequest(http.MethodGet, "/mail/list/"+strconv.Itoa(int(userIDMail))+"/0/1", nil)
-		req.Header.Set("Content-Type", "application/json")
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
+	router := gin.New()
+	router.GET("/mail/list/:mailboxID/:offset/:limit", handlers.NewHandlers(db).GetMails)
+	req := httptest.NewRequest(http.MethodGet,
+		fmt.Sprintf("/mail/list/%d/0/10", mailbox.ID), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
 
-		if response.Code != http.StatusOK {
-			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-		}
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+	var result struct {
+		Data []models.Mail `json:"data"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if len(result.Data) != 1 || result.Data[0].ID != mail.ID {
+		t.Fatalf("expected only mail %d, got %+v", mail.ID, result.Data)
+	}
 }
 
 func TestGetMailInfo(t *testing.T) {
-		db := getTestDB(t)
-		router := getTestRouter(db)
+	db := getMailTestDB(t)
+	mail := createMailTestRecord(t, db, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("message"),
+	})
 
-		req := httptest.NewRequest(http.MethodGet, "/mail/info/"+strconv.Itoa(int(mailID)), nil)
-		req.Header.Set("Content-Type", "application/json")
-		response := httptest.NewRecorder()
-		router.ServeHTTP(response, req)
+	router := gin.New()
+	router.GET("/mail/info/:mailID", handlers.NewHandlers(db).GetMailInfo)
+	req := httptest.NewRequest(http.MethodGet,
+		"/mail/info/"+strconv.FormatUint(uint64(mail.ID), 10), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
 
-		fmt.Println(response.Body.String())
-		if response.Code != http.StatusOK {
-			t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-		}
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+	var result struct {
+		Data models.Mail `json:"data"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if result.Data.ID != mail.ID {
+		t.Fatalf("response mail ID = %d, want %d", result.Data.ID, mail.ID)
+	}
 }
 
 func TestDeleteMail(t *testing.T) {
-	db := getTestDB(t)
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
+	mail := createMailForMailbox(t, db, mailbox, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("message"),
+	})
 
-	router := getTestRouter(db)
+	router := gin.New()
+	router.DELETE("/mail/delete/:mailID", handlers.NewHandlers(db).DeleteMail)
+	req := httptest.NewRequest(http.MethodDelete,
+		"/mail/delete/"+strconv.FormatUint(uint64(mail.ID), 10), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
 
-	req := httptest.NewRequest(http.MethodDelete, "/mail/delete/"+strconv.Itoa(int(mailID)), strings.NewReader(""))
-	req.Header.Set("Content-Type", "application/json")
-	respone := httptest.NewRecorder()
-	router.ServeHTTP(respone, req)
-
-	if respone.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, respone.Code)
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+	if err := db.First(&models.Mail{}, mail.ID).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("expected mail to be deleted, got error %v", err)
 	}
 }
 
-func TestCleanupMail(t *testing.T) {
+func getMailTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
 	db := getTestDB(t)
+	if err := db.AutoMigrate(&models.Mail{}, &models.Mailbox{}, &models.MailToMailbox{}); err != nil {
+		t.Fatalf("failed to migrate mail tables: %v", err)
+	}
+	return db
+}
 
-	if err := db.Unscoped().Where("email = ?", "test@example.com").Delete(&models.User{}).Error; err != nil {
-		t.Fatalf("failed to delete test user: %v", err)
+func createMailTestMailbox(t *testing.T, db *gorm.DB) models.Mailbox {
+	t.Helper()
+	mailbox := models.Mailbox{
+		Owner:   987654321,
+		Address: "mail-test@example.com",
 	}
-	if err := db.Unscoped().Where("title = ?", "Test Subject").Delete(&models.Mail{}).Error; err != nil {
-		t.Fatalf("failed to delete test mail: %v", err)
+	if err := db.Create(&mailbox).Error; err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
 	}
+	t.Cleanup(func() {
+		if err := db.Where("mailbox_id = ?", mailbox.ID).Delete(&models.MailToMailbox{}).Error; err != nil {
+			t.Errorf("failed to clean up mailbox associations: %v", err)
+		}
+		if err := db.Unscoped().Delete(&mailbox).Error; err != nil {
+			t.Errorf("failed to clean up test mailbox: %v", err)
+		}
+	})
+	return mailbox
+}
+
+func createMailTestRecord(t *testing.T, db *gorm.DB, mail models.Mail) models.Mail {
+	t.Helper()
+	if err := db.Create(&mail).Error; err != nil {
+		t.Fatalf("failed to create test mail: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := db.Where("mail_id = ?", mail.ID).Delete(&models.MailToMailbox{}).Error; err != nil {
+			t.Errorf("failed to clean up mail associations: %v", err)
+		}
+		if err := db.Unscoped().Delete(&mail).Error; err != nil {
+			t.Errorf("failed to clean up test mail: %v", err)
+		}
+	})
+	return mail
+}
+
+func createMailForMailbox(t *testing.T, db *gorm.DB, mailbox models.Mailbox, mail models.Mail) models.Mail {
+	t.Helper()
+	mail = createMailTestRecord(t, db, mail)
+	if err := db.Create(&models.MailToMailbox{
+		MailID:    mail.ID,
+		MailboxID: mailbox.ID,
+	}).Error; err != nil {
+		t.Fatalf("failed to associate test mail with mailbox: %v", err)
+	}
+	return mail
 }

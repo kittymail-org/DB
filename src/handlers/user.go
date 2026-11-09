@@ -97,8 +97,15 @@ func (h *Handlers) GetUser(c *gin.Context) {
 
 	fmt.Println(email)
 
-	var user models.User
-	if err := h.DB.Where("email = ?", email).First(&user).Error; err != nil {
+	type result struct {
+		ID uint
+		Name string
+		Email string
+		Password []byte
+	}
+
+	var user result
+	if err := h.DB.Joins("users ON users.id = mailbox.owner").Where("email = ?", email).First(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, nil)
 			return
@@ -108,7 +115,7 @@ func (h *Handlers) GetUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Email: user.Email, Password: user.Password})
+	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Email: user.Name, Password: user.Password})
 }
 
 // @Summary Delete a user

@@ -13,16 +13,46 @@ definitions:
     type: object
   handlers.MailRequest:
     properties:
-      body:
-        type: string
+      flags:
+        items:
+          type: string
+        type: array
       from:
         type: string
-      title:
-        type: string
+      mailboxId:
+        type: integer
+      raw:
+        items:
+          type: integer
+        type: array
       to:
-        type: string
+        items:
+          type: string
+        type: array
+    required:
+    - from
+    - mailboxId
+    - to
     type: object
-  models.Outgoing:
+  handlers.MailRequestByAddress:
+    properties:
+      flags:
+        items:
+          type: string
+        type: array
+      from:
+        type: string
+      raw:
+        items:
+          type: integer
+        type: array
+      to:
+        items:
+          type: string
+        type: array
+    required:
+    - from
+    - to
     type: object
   models.User:
     type: object
@@ -31,25 +61,6 @@ info:
   title: Kittymail API
   version: "1.0"
 paths:
-  /draft/create:
-    post:
-      parameters:
-      - description: Draft to store
-        in: body
-        name: Draft
-        required: true
-        schema:
-          $ref: '#/definitions/models.Outgoing'
-      responses:
-        "200":
-          description: OK
-        "400":
-          description: Invalid Request Body
-        "500":
-          description: Internal Server Error
-      summary: Store drafts for email in work
-      tags:
-      - Drafts
   /mail/create:
     post:
       parameters:
@@ -64,9 +75,32 @@ paths:
           description: OK
         "400":
           description: Invalid request body
+        "404":
+          description: Mailbox not found
         "500":
           description: Could not store mail
-      summary: Store a mail in the database
+      summary: Store a mail in the database by mailboxId
+      tags:
+      - Mail
+  /mail/create-by-address:
+    post:
+      parameters:
+      - description: Mail to store
+        in: body
+        name: Mail
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.MailRequestByAddress'
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Invalid request body
+        "404":
+          description: Mailbox not found
+        "500":
+          description: Could not store mail
+      summary: Store a mail in the database by addresses
       tags:
       - Mail
   /mail/delete/{mailID}:
@@ -80,6 +114,10 @@ paths:
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid mail ID
+        "404":
+          description: Mail not found
         "500":
           description: Internal server error
       summary: Remove Mail from database
@@ -96,21 +134,23 @@ paths:
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid mail ID
         "404":
           description: ID Not Found
         "500":
           description: Internal Server Error
-      summary: Gets all informations about specific email
+      summary: Get information about a specific mail
       tags:
       - Mail
-  /mail/list/:userID/:offset/:limit:
+  /mail/list/:mailboxID/:offset/:limit:
     get:
       parameters:
-      - description: Recipient user ID
+      - description: Mailbox ID
         in: path
-        name: userID
+        name: mailboxID
         required: true
-        type: string
+        type: integer
       - description: Number of mails to skip
         in: path
         name: offset
@@ -125,8 +165,8 @@ paths:
         "200":
           description: OK
         "400":
-          description: Offset or limit is not a number
-      summary: Get a user's mail list
+          description: Mailbox ID, offset, or limit is invalid
+      summary: Get mail in a mailbox
       tags:
       - Mail
   /user/delete/{UserID}:

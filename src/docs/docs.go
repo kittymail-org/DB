@@ -15,42 +15,12 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/draft/create": {
-            "post": {
-                "tags": [
-                    "Drafts"
-                ],
-                "summary": "Store drafts for email in work",
-                "parameters": [
-                    {
-                        "description": "Draft to store",
-                        "name": "Draft",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.Outgoing"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    },
-                    "400": {
-                        "description": "Invalid Request Body"
-                    },
-                    "500": {
-                        "description": "Internal Server Error"
-                    }
-                }
-            }
-        },
         "/mail/create": {
             "post": {
                 "tags": [
                     "Mail"
                 ],
-                "summary": "Store a mail in the database",
+                "summary": "Store a mail in the database by mailboxId",
                 "parameters": [
                     {
                         "description": "Mail to store",
@@ -68,6 +38,42 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Invalid request body"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
+                    },
+                    "500": {
+                        "description": "Could not store mail"
+                    }
+                }
+            }
+        },
+        "/mail/create-by-address": {
+            "post": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Store a mail in the database by addresses",
+                "parameters": [
+                    {
+                        "description": "Mail to store",
+                        "name": "Mail",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.MailRequestByAddress"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Invalid request body"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
                     },
                     "500": {
                         "description": "Could not store mail"
@@ -94,6 +100,12 @@ const docTemplate = `{
                     "200": {
                         "description": "OK"
                     },
+                    "400": {
+                        "description": "Invalid mail ID"
+                    },
+                    "404": {
+                        "description": "Mail not found"
+                    },
                     "500": {
                         "description": "Internal server error"
                     }
@@ -105,7 +117,7 @@ const docTemplate = `{
                 "tags": [
                     "Mail"
                 ],
-                "summary": "Gets all informations about specific email",
+                "summary": "Get information about a specific mail",
                 "parameters": [
                     {
                         "type": "string",
@@ -119,6 +131,9 @@ const docTemplate = `{
                     "200": {
                         "description": "OK"
                     },
+                    "400": {
+                        "description": "Invalid mail ID"
+                    },
                     "404": {
                         "description": "ID Not Found"
                     },
@@ -128,17 +143,17 @@ const docTemplate = `{
                 }
             }
         },
-        "/mail/list/:userID/:offset/:limit": {
+        "/mail/list/:mailboxID/:offset/:limit": {
             "get": {
                 "tags": [
                     "Mail"
                 ],
-                "summary": "Get a user's mail list",
+                "summary": "Get mail in a mailbox",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Recipient user ID",
-                        "name": "userID",
+                        "type": "integer",
+                        "description": "Mailbox ID",
+                        "name": "mailboxID",
                         "in": "path",
                         "required": true
                     },
@@ -162,7 +177,7 @@ const docTemplate = `{
                         "description": "OK"
                     },
                     "400": {
-                        "description": "Offset or limit is not a number"
+                        "description": "Mailbox ID, offset, or limit is invalid"
                     }
                 }
             }
@@ -321,23 +336,67 @@ const docTemplate = `{
         },
         "handlers.MailRequest": {
             "type": "object",
+            "required": [
+                "from",
+                "mailboxId",
+                "to"
+            ],
             "properties": {
-                "body": {
-                    "type": "string"
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "from": {
                     "type": "string"
                 },
-                "title": {
-                    "type": "string"
+                "mailboxId": {
+                    "type": "integer"
+                },
+                "raw": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 },
                 "to": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
-        "models.Outgoing": {
-            "type": "object"
+        "handlers.MailRequestByAddress": {
+            "type": "object",
+            "required": [
+                "from",
+                "to"
+            ],
+            "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "from": {
+                    "type": "string"
+                },
+                "raw": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "to": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
         },
         "models.User": {
             "type": "object"
