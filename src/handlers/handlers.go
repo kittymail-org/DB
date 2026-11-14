@@ -32,6 +32,8 @@ func (h *Handlers) Load(router *gin.Engine) {
 	}
 	{
 		mailbox := router.Group("/mailbox")
-		mailbox.POST("/list/:UserID", h.GetMailboxes)
+		mailbox.POST("/create", h.CreateMailbox)
+		mailbox.GET("/list/:UserID", h.GetMailboxes)
+		mailbox.GET("/info/:id", h.MailboxInfo)
 	}
 }

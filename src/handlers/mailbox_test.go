@@ -11,28 +11,83 @@ import (
 	"testing"
 )
 
+func TestCreateMailbox(t *testing.T){
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPost, "/mailbox/create", strings.NewReader(`{"ownerId": ` + strconv.Itoa(int(testUser.ID)) + `, "name": "test"}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, response.Code, response.Body.String())
+	}
+}
+
 func TestGetMailboxes(t *testing.T) {
 	db := testutil.GetTestDB(t)
 
-	const owner uint = 987654321
-	const otherOwner uint = owner + 1
-	if err := db.Where("owner IN ?", []uint{owner, otherOwner}).Delete(&models.Mailbox{}).Error; err != nil {
-		t.Fatalf("failed to clear test mailboxes: %v", err)
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
 	}
-	t.Cleanup(func() {
-		if err := db.Where("owner IN ?", []uint{owner, otherOwner}).Delete(&models.Mailbox{}).Error; err != nil {
-			t.Errorf("failed to clean up test mailboxes: %v", err)
-		}
-	})
-	if err := db.Create(&[]models.Mailbox{
-		{Owner: owner, Name: "first"},
-		{Owner: otherOwner, Name: "other"},
-	}).Error; err != nil {
-		t.Fatalf("failed to create test mailboxes: %v", err)
+	_, err = testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
 	}
 
+	defer testutil.CleanUp(db)
+
 	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodPost, "/mailbox/list", strings.NewReader(`{"userID":987654321}`))
+	req := httptest.NewRequest(http.MethodGet, "/mailbox/list/" + strconv.Itoa(int(testUser.ID)), strings.NewReader(``))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	}
+
+	var result struct {
+		Data []models.Mailbox `json:"data"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if len(result.Data) != 1 || result.Data[0].Name != "test" {
+		t.Fatalf("expected only test, got %+v. All data: %+v", result.Data[0].Name, result.Data)
+	}
+}
+
+
+func TestMailboxInfo(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	_, err = testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	testMailbox2, err := testutil.CreateTestMailbox(db, testUser.ID, "test2")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodGet, "/mailbox/info/"+strconv.Itoa(int(testMailbox2.ID)), strings.NewReader(``))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -42,44 +97,12 @@ func TestGetMailboxes(t *testing.T) {
 	}
 
 	var result struct {
-		Data []models.Mailbox `json:"data"`
+		Data models.Mailbox `json:"data"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result.Data) != 1 || result.Data[0].Name != "first" {
-		t.Fatalf("expected only first@example.com, got %+v", result.Data)
-	}
-}
-
-func TestMailboxInfo(t *testing.T) {
-	db := testutil.GetTestDB(t)
-
-	mailbox := models.Mailbox{Owner: 1, Name: "test", UIDNext: 1, UIDValidity: 1}
-	if err := db.Create(&mailbox).Error; err != nil {
-		t.Fatalf("faild to create mailbox")
-	}
-	t.Cleanup(func() {
-		if err := db.Where("owner = ?", 1).Delete(&models.Mailbox{}).Error; err != nil {
-			t.Fatalf("failed to clean up after TestMailboxInfo: %v", err.Error())
-		}
-	})
-
-	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodGet, "/mailbox/info/"+strconv.Itoa(int(mailbox.ID)), strings.NewReader(``))
-	req.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-	}
-
-	var res models.Mailbox
-	if err := json.Unmarshal(response.Body.Bytes(), &res); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
-	}
-	if res.Name != "test" || res.Owner != 1 || res.UIDNext != 1 || res.UIDValidity != 1 {
-		t.Fatalf("invalid data in response")
+	if result.Data.Name != "test2" || result.Data.Owner != testUser.ID || result.Data.UIDNext != 0 || result.Data.UIDValidity != 0 {
+		t.Fatalf("invalid data in response. Data: %+v", result)
 	}
 }

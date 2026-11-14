@@ -182,37 +182,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/mailbox/list/:UserID": {
-            "get": {
-                "tags": [
-                    "Mailbox"
-                ],
-                "summary": "Return all mailboxes of a given user",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "The owner of the mailboxes",
-                        "name": "UserID",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handlers.Mailbox"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Failed to get mailbox information"
-                    }
-                }
-            }
-        },
         "/user/delete/{UserID}": {
             "delete": {
                 "tags": [
@@ -395,26 +364,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "handlers.Mailbox": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "integer"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "owner_id": {
-                    "type": "integer"
-                },
-                "uidnext": {
-                    "type": "integer"
-                },
-                "uidvalidity": {
-                    "type": "integer"
                 }
             }
         },

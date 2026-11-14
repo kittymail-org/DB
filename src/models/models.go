@@ -30,6 +30,6 @@ type Mailbox struct {
 
 type User struct {
 	gorm.Model
-	Name     string
+	Name     string `gorm:"unique"`
 	Password []byte `gorm:"not null"`
 }

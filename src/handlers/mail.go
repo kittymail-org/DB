@@ -40,6 +40,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			return err
 		}
 
+		assignedUID := mailbox.UIDNext
 		mailbox.UIDNext++
 		if err := tx.Save(&mailbox).Error; err != nil {
 			return err
@@ -57,7 +58,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		return tx.Create(&models.MailToMailbox{
 			MailID:    stored.ID,
 			MailboxID: mailbox.ID,
-			UID:       mailbox.UIDNext,
+			UID:       assignedUID,
 		}).Error
 	})
 	if err != nil {
@@ -99,16 +100,17 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 	var storedIDs []uint
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		seen := make(map[string]struct{}, len(request.To))
-		for _, adress := range request.To {
-			if _, ok := seen[adress]; ok {
+		for _, name := range request.To {
+			if _, ok := seen[name]; ok {
 				continue
 			}
-			seen[adress] = struct{}{}
+			seen[name] = struct{}{}
 
 			var mailbox models.Mailbox
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("adress = ?", adress).First(&mailbox).Error; err != nil {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("name = ?", name).First(&mailbox).Error; err != nil {
 				return err
 			}
+			assignedUID := mailbox.UIDNext
 			mailbox.UIDNext++
 			if err := tx.Save(&mailbox).Error; err != nil {
 				return err
@@ -123,7 +125,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 			if err := tx.Create(&stored).Error; err != nil {
 				return err
 			}
-			if err := tx.Create(&models.MailToMailbox{MailID: stored.ID, MailboxID: mailbox.ID, UID: mailbox.UIDNext}).Error; err != nil {
+			if err := tx.Create(&models.MailToMailbox{MailID: stored.ID, MailboxID: mailbox.ID, UID: assignedUID}).Error; err != nil {
 				return err
 			}
 			storedIDs = append(storedIDs, stored.ID)
