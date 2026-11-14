@@ -29,8 +29,7 @@ type MailRequest struct {
 // @Router /mail/create [post]
 func (h *Handlers) StoreMail(c *gin.Context) {
 	var mail MailRequest
-	if err := c.ShouldBindJSON(&mail); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+	if err := c.BindJSON(&mail); err != nil {
 		return
 	}
 
@@ -51,7 +50,6 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			To:    mail.To,
 			Raw:   mail.Raw,
 			Flags: mail.Flags,
-			UID:   mailbox.UIDNext,
 		}
 		if err := tx.Create(&stored).Error; err != nil {
 			return err
@@ -59,6 +57,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		return tx.Create(&models.MailToMailbox{
 			MailID:    stored.ID,
 			MailboxID: mailbox.ID,
+			UID:       mailbox.UIDNext,
 		}).Error
 	})
 	if err != nil {
@@ -72,25 +71,24 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Mail stored successfully", "id": stored.ID})
 }
 
-type MailRequestByAddress struct {
+type MailRequestByAdress struct {
 	From  string   `json:"from" binding:"required"`
 	To    []string `json:"to" binding:"required"`
 	Raw   []byte   `json:"raw"`
 	Flags []string `json:"flags"`
 }
 
-// @Summary Store a mail in the database by addresses
+// @Summary Store a mail in the database by adresses
 // @Tags Mail
-// @Param Mail body MailRequestByAddress true "Mail to store"
+// @Param Mail body MailRequestByAdress true "Mail to store"
 // @Success 200
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
-// @Router /mail/create-by-address [post]
-func (h *Handlers) StoreMailByAddress(c *gin.Context) {
-	var request MailRequestByAddress
-	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+// @Router /mail/create-by-adress [post]
+func (h *Handlers) StoreMailByAdress(c *gin.Context) {
+	var request MailRequestByAdress
+	if err := c.BindJSON(&request); err != nil {
 		return
 	}
 	if len(request.To) == 0 {
@@ -101,14 +99,14 @@ func (h *Handlers) StoreMailByAddress(c *gin.Context) {
 	var storedIDs []uint
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		seen := make(map[string]struct{}, len(request.To))
-		for _, address := range request.To {
-			if _, ok := seen[address]; ok {
+		for _, adress := range request.To {
+			if _, ok := seen[adress]; ok {
 				continue
 			}
-			seen[address] = struct{}{}
+			seen[adress] = struct{}{}
 
 			var mailbox models.Mailbox
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("address = ?", address).First(&mailbox).Error; err != nil {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("adress = ?", adress).First(&mailbox).Error; err != nil {
 				return err
 			}
 			mailbox.UIDNext++
@@ -121,12 +119,11 @@ func (h *Handlers) StoreMailByAddress(c *gin.Context) {
 				To:    request.To,
 				Raw:   request.Raw,
 				Flags: request.Flags,
-				UID:   mailbox.UIDNext,
 			}
 			if err := tx.Create(&stored).Error; err != nil {
 				return err
 			}
-			if err := tx.Create(&models.MailToMailbox{MailID: stored.ID, MailboxID: mailbox.ID}).Error; err != nil {
+			if err := tx.Create(&models.MailToMailbox{MailID: stored.ID, MailboxID: mailbox.ID, UID: mailbox.UIDNext}).Error; err != nil {
 				return err
 			}
 			storedIDs = append(storedIDs, stored.ID)

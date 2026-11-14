@@ -6,7 +6,7 @@ import "os"
 const defaultDSN = "host=localhost user=APP password=APP dbname=APP port=5432 sslmode=disable TimeZone=Europe/Warsaw" //ikik
 
 type Config struct {
-	Address  string
+	Adress  string
 	Database Database
 }
 
@@ -16,7 +16,7 @@ type Database struct {
 
 func Load() Config {
 	return Config{
-		Address: getenv("ADDRESS", ":8081"),
+		Adress: getenv("ADRESS", ":8081"),
 		Database: Database{
 			DSN: getenv("DATABASE_DSN", defaultDSN),
 		},

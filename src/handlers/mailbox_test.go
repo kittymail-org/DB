@@ -3,6 +3,7 @@ package handlers_test
 import (
 	"encoding/json"
 	"kittymail-database/models"
+	"kittymail-database/testutil"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -11,7 +12,7 @@ import (
 )
 
 func TestGetMailboxes(t *testing.T) {
-	db := getTestDB(t)
+	db := testutil.GetTestDB(t)
 
 	const owner uint = 987654321
 	const otherOwner uint = owner + 1
@@ -24,13 +25,13 @@ func TestGetMailboxes(t *testing.T) {
 		}
 	})
 	if err := db.Create(&[]models.Mailbox{
-		{Owner: owner, Address: "first@example.com"},
-		{Owner: otherOwner, Address: "other@example.com"},
+		{Owner: owner, Name: "first"},
+		{Owner: otherOwner, Name: "other"},
 	}).Error; err != nil {
 		t.Fatalf("failed to create test mailboxes: %v", err)
 	}
 
-	router := getTestRouter(db)
+	router := testutil.GetTestRouter(db)
 	req := httptest.NewRequest(http.MethodPost, "/mailbox/list", strings.NewReader(`{"userID":987654321}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
@@ -46,15 +47,15 @@ func TestGetMailboxes(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result.Data) != 1 || result.Data[0].Address != "first@example.com" {
+	if len(result.Data) != 1 || result.Data[0].Name != "first" {
 		t.Fatalf("expected only first@example.com, got %+v", result.Data)
 	}
 }
 
 func TestMailboxInfo(t *testing.T) {
-	db := getTestDB(t)
+	db := testutil.GetTestDB(t)
 
-	mailbox := models.Mailbox{Owner: 1, Address: "test", UIDNext: 1, UIDValidity: 1}
+	mailbox := models.Mailbox{Owner: 1, Name: "test", UIDNext: 1, UIDValidity: 1}
 	if err := db.Create(&mailbox).Error; err != nil {
 		t.Fatalf("faild to create mailbox")
 	}
@@ -64,7 +65,7 @@ func TestMailboxInfo(t *testing.T) {
 		}
 	})
 
-	router := getTestRouter(db)
+	router := testutil.GetTestRouter(db)
 	req := httptest.NewRequest(http.MethodGet, "/mailbox/info/"+strconv.Itoa(int(mailbox.ID)), strings.NewReader(``))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
@@ -78,7 +79,7 @@ func TestMailboxInfo(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &res); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if res.Address != "test" || res.Owner != 1 || res.UIDNext != 1 || res.UIDValidity != 1 {
+	if res.Name != "test" || res.Owner != 1 || res.UIDNext != 1 || res.UIDValidity != 1 {
 		t.Fatalf("invalid data in response")
 	}
 }

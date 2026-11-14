@@ -1,44 +1,20 @@
 package handlers_test
 
 import (
-	// "encoding/json"
-	// "io"
-	// "net/http"
-	// "net/http/httptest"
-	// "strconv"
-	// "strings"
-	"testing"
-	
-	"kittymail-database/handlers"
-	"github.com/gin-gonic/gin"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+// "encoding/json"
+// "io"
+// "net/http"
+// "net/http/httptest"
+// "strconv"
+// "strings"
+// "testing"
+
+// "github.com/gin-gonic/gin"
+// "gorm.io/driver/postgres"
+// "gorm.io/gorm"
+// "gorm.io/gorm/logger"
+// "kittymail-database/handlers"
 )
-
-// TODO Make each test independent
-// TODO Load only the required endpoints?
-
-func getTestDB(t *testing.T) *gorm.DB {
-	// TODO Load DSN from environment
-	db, err := gorm.Open(postgres.Open("host=localhost user=APP password=APP dbname=APP port=5432 sslmode=disable"), &gorm.Config{
-		DryRun:               false,
-		DisableAutomaticPing: true,
-		Logger:               logger.Default.LogMode(logger.Silent),
-	})
-	if err != nil {
-		t.Fatalf("failed to open test database: %v", err)
-	}
-	return db
-}
-
-func getTestRouter(db *gorm.DB) *gin.Engine {
-	gin.SetMode(gin.ReleaseMode)
-	router := gin.New()
-	handlers := handlers.NewHandlers(db)
-	handlers.Load(router)
-	return router
-}
 
 // func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
 // 	db := getTestDB(t)

@@ -16,24 +16,22 @@ func NewHandlers(db *gorm.DB) *Handlers {
 }
 
 func (h *Handlers) Load(router *gin.Engine) {
-	// {
-	// 	user := router.Group("/user")
-	// 	user.POST("/register", h.RegisterUser)
-	// 	user.DELETE("/delete/:userID", h.DeleteUser)
-	// 	user.POST("/exists", h.IfExistsEmails)
-	// 	user.GET("/get", h.GetUser)
-	// }
+	{
+		user := router.Group("/user")
+		user.POST("/register", h.RegisterUser)
+		user.DELETE("/delete/:userID", h.DeleteUser)
+		user.GET("/get", h.GetUser)
+	}
 	{
 		mail := router.Group("/mail")
 		mail.POST("/create", h.StoreMail)
-		mail.POST("/create-by-address", h.StoreMailByAddress)
+		mail.POST("/create-by-adress", h.StoreMailByAdress)
 		mail.DELETE("/delete/:mailID", h.DeleteMail)
 		mail.GET("/list/:mailboxID/:offset/:limit", h.GetMails)
 		mail.GET("/info/:mailID", h.GetMailInfo)
 	}
 	{
 		mailbox := router.Group("/mailbox")
-		mailbox.POST("/list", h.GetMailboxes)
-		mailbox.GET("/info/:id", h.MailboxInfo)
+		mailbox.POST("/list/:UserID", h.GetMailboxes)
 	}
 }

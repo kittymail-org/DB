@@ -37,7 +37,7 @@ func main() {
 
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	if err := router.Run(cfg.Address); err != nil {
+	if err := router.Run(cfg.Adress); err != nil {
 		log.Fatalf("Failed to run server: %v", err)
 	}
 }

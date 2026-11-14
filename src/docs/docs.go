@@ -48,12 +48,12 @@ const docTemplate = `{
                 }
             }
         },
-        "/mail/create-by-address": {
+        "/mail/create-by-adress": {
             "post": {
                 "tags": [
                     "Mail"
                 ],
-                "summary": "Store a mail in the database by addresses",
+                "summary": "Store a mail in the database by adresses",
                 "parameters": [
                     {
                         "description": "Mail to store",
@@ -61,7 +61,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.MailRequestByAddress"
+                            "$ref": "#/definitions/handlers.MailRequestByAdress"
                         }
                     }
                 ],
@@ -182,6 +182,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/mailbox/list/:UserID": {
+            "get": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Return all mailboxes of a given user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "The owner of the mailboxes",
+                        "name": "UserID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.Mailbox"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to get mailbox information"
+                    }
+                }
+            }
+        },
         "/user/delete/{UserID}": {
             "delete": {
                 "tags": [
@@ -213,37 +244,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/user/exists": {
-            "post": {
-                "tags": [
-                    "User"
-                ],
-                "summary": "Check if an email exists in database",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Email to search for",
-                        "name": "Email",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "User exists"
-                    },
-                    "400": {
-                        "description": "Missing arugments"
-                    },
-                    "404": {
-                        "description": "User not found"
-                    },
-                    "500": {
-                        "description": "Failed to look up emails"
-                    }
-                }
-            }
-        },
         "/user/get": {
             "get": {
                 "tags": [
@@ -253,8 +253,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Email of the user to get",
-                        "name": "Email",
+                        "description": "Name of the user to get",
+                        "name": "Name",
                         "in": "query",
                         "required": true
                     }
@@ -320,11 +320,11 @@ const docTemplate = `{
         "handlers.GetUserResponse": {
             "type": "object",
             "properties": {
-                "email": {
-                    "type": "string"
-                },
                 "id": {
                     "type": "integer"
+                },
+                "name": {
+                    "type": "string"
                 },
                 "password": {
                     "type": "array",
@@ -368,7 +368,7 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.MailRequestByAddress": {
+        "handlers.MailRequestByAdress": {
             "type": "object",
             "required": [
                 "from",
@@ -395,6 +395,26 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "handlers.Mailbox": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "integer"
+                },
+                "uidnext": {
+                    "type": "integer"
+                },
+                "uidvalidity": {
+                    "type": "integer"
                 }
             }
         },

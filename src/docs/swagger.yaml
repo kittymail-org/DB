@@ -2,10 +2,10 @@ basePath: /
 definitions:
   handlers.GetUserResponse:
     properties:
-      email:
-        type: string
       id:
         type: integer
+      name:
+        type: string
       password:
         items:
           type: integer
@@ -34,7 +34,7 @@ definitions:
     - mailboxId
     - to
     type: object
-  handlers.MailRequestByAddress:
+  handlers.MailRequestByAdress:
     properties:
       flags:
         items:
@@ -53,6 +53,19 @@ definitions:
     required:
     - from
     - to
+    type: object
+  handlers.Mailbox:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      owner_id:
+        type: integer
+      uidnext:
+        type: integer
+      uidvalidity:
+        type: integer
     type: object
   models.User:
     type: object
@@ -82,7 +95,7 @@ paths:
       summary: Store a mail in the database by mailboxId
       tags:
       - Mail
-  /mail/create-by-address:
+  /mail/create-by-adress:
     post:
       parameters:
       - description: Mail to store
@@ -90,7 +103,7 @@ paths:
         name: Mail
         required: true
         schema:
-          $ref: '#/definitions/handlers.MailRequestByAddress'
+          $ref: '#/definitions/handlers.MailRequestByAdress'
       responses:
         "200":
           description: OK
@@ -100,7 +113,7 @@ paths:
           description: Mailbox not found
         "500":
           description: Could not store mail
-      summary: Store a mail in the database by addresses
+      summary: Store a mail in the database by adresses
       tags:
       - Mail
   /mail/delete/{mailID}:
@@ -169,6 +182,26 @@ paths:
       summary: Get mail in a mailbox
       tags:
       - Mail
+  /mailbox/list/:UserID:
+    get:
+      parameters:
+      - description: The owner of the mailboxes
+        in: path
+        name: UserID
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/handlers.Mailbox'
+            type: array
+        "500":
+          description: Failed to get mailbox information
+      summary: Return all mailboxes of a given user
+      tags:
+      - Mailbox
   /user/delete/{UserID}:
     delete:
       parameters:
@@ -189,32 +222,12 @@ paths:
       summary: Delete a user
       tags:
       - User
-  /user/exists:
-    post:
-      parameters:
-      - description: Email to search for
-        in: query
-        name: Email
-        required: true
-        type: string
-      responses:
-        "200":
-          description: User exists
-        "400":
-          description: Missing arugments
-        "404":
-          description: User not found
-        "500":
-          description: Failed to look up emails
-      summary: Check if an email exists in database
-      tags:
-      - User
   /user/get:
     get:
       parameters:
-      - description: Email of the user to get
+      - description: Name of the user to get
         in: query
-        name: Email
+        name: Name
         required: true
         type: string
       responses:

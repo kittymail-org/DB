@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -54,58 +53,25 @@ func (h *Handlers) RegisterUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"Id": user.ID})
 }
 
-// @Summary Check if an email exists in database
-// @Tags User
-// @Param Email query string true "Email to search for"
-// @Success 200 "User exists"
-// @Failure 400 "Missing arugments"
-// @Failure 404 "User not found"
-// @Failure 500 "Failed to look up emails"
-// @Router /user/exists [post]
-func (h *Handlers) IfExistsEmails(c *gin.Context) {
-	email := c.Query("Email")
-
-	var user models.User
-	if err := h.DB.Where("email = ?", email).First(&user).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, nil)
-			return
-		}
-		c.JSON(http.StatusInternalServerError, nil)
-		return
-	}
-
-	c.JSON(http.StatusOK, nil)
-}
-
 type GetUserResponse struct {
 	ID       uint   `json:"id"`
-	Email    string `json:"email"`
+	Name    string `json:"name"`
 	Password []byte `json:"password"`
 }
 
 // @Summary Get a user
 // @Tags User
-// @Param Email query string true "Email of the user to get"
+// @Param Name query string true "Name of the user to get"
 // @Success 200 {object} GetUserResponse "Returns the user data"
 // @Failure 400 "Missing arguments"
 // @Failure 404 "User not found"
 // @Failure 500 "Could not retrieve user"
 // @Router /user/get [get]
 func (h *Handlers) GetUser(c *gin.Context) {
-	email := c.Query("Email")
+	name := c.Query("Name")
 
-	fmt.Println(email)
-
-	type result struct {
-		ID uint
-		Name string
-		Email string
-		Password []byte
-	}
-
-	var user result
-	if err := h.DB.Joins("users ON users.id = mailbox.owner").Where("email = ?", email).First(&user).Error; err != nil {
+	var user models.User
+	if err := h.DB.Where("name = ?", name).First(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, nil)
 			return
@@ -115,7 +81,7 @@ func (h *Handlers) GetUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Email: user.Name, Password: user.Password})
+	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Name: user.Name, Password: user.Password})
 }
 
 // @Summary Delete a user
