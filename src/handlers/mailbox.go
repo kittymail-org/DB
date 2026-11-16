@@ -18,7 +18,7 @@ type reqCreateMailbox struct {
 // @Summary Creates a new mailbox
 // @Tags Mailbox
 // @Param Mailbox body reqCreateMailbox true "Owner of the mailbox & addres"
-// @Success 201
+// @Success 201 "Returns mailbox id"
 // @Failure 404 "Owner not found"
 // @Failure 409 "Address already exists"
 // @Failure 422 "Invalid request body or field addres contains @"
@@ -90,9 +90,9 @@ type Mailbox struct {
 // @Summary Return all mailboxes of a given user
 // @Tags Mailbox
 // @Param UserID path uint true "The owner of the mailboxes"
-// @Success 200 {object} []Mailbox
+// @Success 200 "data with list of mailboxes"
 // @Failure 500 "Failed to get mailbox information"
-// @Router /mailbox/list/:UserID [get]
+// @Router /mailbox/list/{UserID} [get]
 func (h *Handlers) GetMailboxes(c *gin.Context) {
 	userID := c.Param("UserID")
 	var resp []models.Mailbox
@@ -112,7 +112,7 @@ func (h *Handlers) GetMailboxes(c *gin.Context) {
 // @Summary Get Mailbox data
 // @Tags Mailbox
 // @Param id path int true "Mailbox ID"
-// @Success 200
+// @Success 200 "data with mailbox object"
 // @Failure 400 "Invalid mailbox ID"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Internal server error"

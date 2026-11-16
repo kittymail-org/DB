@@ -24,7 +24,7 @@ type MailRequest struct {
 // @Summary Store a mail in the database by mailboxId
 // @Tags Mail
 // @Param Mail body MailRequest true "Mail to store"
-// @Success 200
+// @Success 200 "Returns id of the mail"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -84,7 +84,7 @@ type MailRequestByAdress struct {
 // @Summary Store a mail in the database by adresses
 // @Tags Mail
 // @Param Mail body MailRequestByAdress true "Mail to store"
-// @Success 200
+// @Success 200 "Returns id of the mail"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -150,9 +150,9 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 // @Param mailboxID path uint true "Mailbox ID"
 // @Param offset path int true "Number of mails to skip"
 // @Param limit path int true "Maximum number of mails to return"
-// @Success 200
+// @Success 200 "data with list of mails"
 // @Failure 400 "Mailbox ID, offset, or limit is invalid"
-// @Router /mail/list/:mailboxID/:offset/:limit [GET]
+// @Router /mail/list/{mailboxID}/{offset}/{limit} [GET]
 func (h *Handlers) GetMails(c *gin.Context) {
 	mailboxID, err := strconv.Atoi(c.Param("mailboxID"))
 	if err != nil || mailboxID < 1 {
@@ -188,11 +188,11 @@ func (h *Handlers) GetMails(c *gin.Context) {
 // @Summary Get information about a specific mail
 // @Tags Mail
 // @Param mailID path string true "Mail ID"
-// @Success 200
+// @Success 200 "data with object mail"
 // @Failure 404 "ID Not Found"
 // @Failure 400 "Invalid mail ID"
 // @Failure 500 "Internal Server Error"
-// @Router /mail/info/:mailID [GET]
+// @Router /mail/info/{mailID} [GET]
 func (h *Handlers) GetMailInfo(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("mailID"))
 	if err != nil || id < 1 {
@@ -215,10 +215,10 @@ func (h *Handlers) GetMailInfo(c *gin.Context) {
 // @Summary Returns all Mails with Scheduled send time
 // @Tags Mail
 // @Param limit path int true "Limit request size"
-// @Success 200
+// @Success 200 "data with list of all mails with scheduled_at not null"
 // @Failure 400 "Limit not a number"
 // @Failure 500 "Internal server error"
-// @Router /mail/scheduled-mails/:limit [get]
+// @Router /mail/scheduled-mails/{limit} [get]
 func (h *Handlers) GetScheduledMails(c *gin.Context) {
 	limit, err := strconv.Atoi(c.Param("limit"))
 	if err != nil {

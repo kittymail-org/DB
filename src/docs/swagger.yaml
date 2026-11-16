@@ -19,19 +19,21 @@ definitions:
         type: array
       from:
         type: string
-      mailboxId:
+      mailbox_id:
         type: integer
       raw:
         items:
           type: integer
         type: array
+      scheduled_at:
+        type: string
       to:
         items:
           type: string
         type: array
     required:
     - from
-    - mailboxId
+    - mailbox_id
     - to
     type: object
   handlers.MailRequestByAdress:
@@ -53,19 +55,6 @@ definitions:
     required:
     - from
     - to
-    type: object
-  handlers.Mailbox:
-    properties:
-      id:
-        type: integer
-      name:
-        type: string
-      owner_id:
-        type: integer
-      uidnext:
-        type: integer
-      uidvalidity:
-        type: integer
     type: object
   handlers.reqCreateMailbox:
     properties:
@@ -95,7 +84,7 @@ paths:
           $ref: '#/definitions/handlers.MailRequest'
       responses:
         "200":
-          description: OK
+          description: Returns id of the mail
         "400":
           description: Invalid request body
         "404":
@@ -116,7 +105,7 @@ paths:
           $ref: '#/definitions/handlers.MailRequestByAdress'
       responses:
         "200":
-          description: OK
+          description: Returns id of the mail
         "400":
           description: Invalid request body
         "404":
@@ -146,7 +135,7 @@ paths:
       summary: Remove Mail from database
       tags:
       - Mail
-  /mail/info/:mailID:
+  /mail/info/{mailID}:
     get:
       parameters:
       - description: Mail ID
@@ -156,7 +145,7 @@ paths:
         type: string
       responses:
         "200":
-          description: OK
+          description: data with object mail
         "400":
           description: Invalid mail ID
         "404":
@@ -166,7 +155,7 @@ paths:
       summary: Get information about a specific mail
       tags:
       - Mail
-  /mail/list/:mailboxID/:offset/:limit:
+  /mail/list/{mailboxID}/{offset}/{limit}:
     get:
       parameters:
       - description: Mailbox ID
@@ -186,10 +175,28 @@ paths:
         type: integer
       responses:
         "200":
-          description: OK
+          description: data with list of mails
         "400":
           description: Mailbox ID, offset, or limit is invalid
       summary: Get mail in a mailbox
+      tags:
+      - Mail
+  /mail/scheduled-mails/{limit}:
+    get:
+      parameters:
+      - description: Limit request size
+        in: path
+        name: limit
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: data with list of all mails with scheduled_at not null
+        "400":
+          description: Limit not a number
+        "500":
+          description: Internal server error
+      summary: Returns all Mails with Scheduled send time
       tags:
       - Mail
   /mailbox/create:
@@ -203,7 +210,7 @@ paths:
           $ref: '#/definitions/handlers.reqCreateMailbox'
       responses:
         "201":
-          description: Created
+          description: Returns mailbox id
         "404":
           description: Owner not found
         "409":
@@ -225,7 +232,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: OK
+          description: data with mailbox object
         "400":
           description: Invalid mailbox ID
         "404":
@@ -235,7 +242,7 @@ paths:
       summary: Get Mailbox data
       tags:
       - Mailbox
-  /mailbox/list/:UserID:
+  /mailbox/list/{UserID}:
     get:
       parameters:
       - description: The owner of the mailboxes
@@ -245,11 +252,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/handlers.Mailbox'
-            type: array
+          description: data with list of mailboxes
         "500":
           description: Failed to get mailbox information
       summary: Return all mailboxes of a given user

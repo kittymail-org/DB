@@ -34,7 +34,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Returns id of the mail"
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -67,7 +67,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Returns id of the mail"
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -112,7 +112,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/mail/info/:mailID": {
+        "/mail/info/{mailID}": {
             "get": {
                 "tags": [
                     "Mail"
@@ -129,7 +129,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "data with object mail"
                     },
                     "400": {
                         "description": "Invalid mail ID"
@@ -143,7 +143,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/mail/list/:mailboxID/:offset/:limit": {
+        "/mail/list/{mailboxID}/{offset}/{limit}": {
             "get": {
                 "tags": [
                     "Mail"
@@ -174,10 +174,38 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "data with list of mails"
                     },
                     "400": {
                         "description": "Mailbox ID, offset, or limit is invalid"
+                    }
+                }
+            }
+        },
+        "/mail/scheduled-mails/{limit}": {
+            "get": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Returns all Mails with Scheduled send time",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Limit request size",
+                        "name": "limit",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "data with list of all mails with scheduled_at not null"
+                    },
+                    "400": {
+                        "description": "Limit not a number"
+                    },
+                    "500": {
+                        "description": "Internal server error"
                     }
                 }
             }
@@ -201,7 +229,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "201": {
-                        "description": "Created"
+                        "description": "Returns mailbox id"
                     },
                     "404": {
                         "description": "Owner not found"
@@ -235,7 +263,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "data with mailbox object"
                     },
                     "400": {
                         "description": "Invalid mailbox ID"
@@ -249,7 +277,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/mailbox/list/:UserID": {
+        "/mailbox/list/{UserID}": {
             "get": {
                 "tags": [
                     "Mailbox"
@@ -266,13 +294,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/handlers.Mailbox"
-                            }
-                        }
+                        "description": "data with list of mailboxes"
                     },
                     "500": {
                         "description": "Failed to get mailbox information"
@@ -405,7 +427,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "from",
-                "mailboxId",
+                "mailbox_id",
                 "to"
             ],
             "properties": {
@@ -418,7 +440,7 @@ const docTemplate = `{
                 "from": {
                     "type": "string"
                 },
-                "mailboxId": {
+                "mailbox_id": {
                     "type": "integer"
                 },
                 "raw": {
@@ -426,6 +448,9 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
+                },
+                "scheduled_at": {
+                    "type": "string"
                 },
                 "to": {
                     "type": "array",
@@ -462,26 +487,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "handlers.Mailbox": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "integer"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "owner_id": {
-                    "type": "integer"
-                },
-                "uidnext": {
-                    "type": "integer"
-                },
-                "uidvalidity": {
-                    "type": "integer"
                 }
             }
         },
