@@ -21,6 +21,7 @@ func (h *Handlers) Load(router *gin.Engine) {
 		user.POST("/register", h.RegisterUser)
 		user.DELETE("/delete/:userID", h.DeleteUser)
 		user.GET("/get", h.GetUser)
+		user.GET("/exists/:name", h.ExistsUser)
 	}
 	{
 		mail := router.Group("/mail")

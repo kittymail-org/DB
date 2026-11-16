@@ -84,6 +84,22 @@ func (h *Handlers) GetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Name: user.Name, Password: user.Password})
 }
 
+func (h *Handlers) ExistsUser(c *gin.Context) {
+	name := c.Param("name")
+
+	err := h.DB.Where("name = ?", name).First(&models.User{}).Error
+	if err == gorm.ErrRecordNotFound{
+		c.JSON(http.StatusOK, gin.H{"name_exists": false})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, nil)
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"name_exists": true})
+}
+
 // @Summary Delete a user
 // @Tags User
 // @Param UserID path uint true "User ID"
