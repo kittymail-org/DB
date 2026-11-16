@@ -29,6 +29,7 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mail.DELETE("/delete/:mailID", h.DeleteMail)
 		mail.GET("/list/:mailboxID/:offset/:limit", h.GetMails)
 		mail.GET("/info/:mailID", h.GetMailInfo)
+		mail.GET("/scheduled-mails/:limit", h.GetScheduledMails)
 	}
 	{
 		mailbox := router.Group("/mailbox")

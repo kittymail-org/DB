@@ -1,3 +1,4 @@
 .direnv
 .postgres-data
 .postgres-socket
+.env

@@ -1,6 +1,8 @@
 package models
 
 import (
+	"time"
+
 	"gorm.io/gorm"
 )
 
@@ -9,6 +11,7 @@ type Mail struct {
 	From  string   `gorm:"not null"`
 	To    []string `gorm:"not null;serializer:json"`
 	Raw   []byte
+	ScheduledAt time.Time
 	Flags []string `gorm:"serializer:json"`
 }
 

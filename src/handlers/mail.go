@@ -5,6 +5,7 @@ import (
 	"kittymail-database/models"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -16,7 +17,8 @@ type MailRequest struct {
 	To        []string `json:"to" binding:"required"`
 	Raw       []byte   `json:"raw"`
 	Flags     []string `json:"flags"`
-	MailboxID uint     `json:"mailboxId" binding:"required"`
+	MailboxID uint     `json:"mailbox_id" binding:"required"`
+	ScheduledAt time.Time `json:"scheduled_at"`
 }
 
 // @Summary Store a mail in the database by mailboxId
@@ -208,6 +210,29 @@ func (h *Handlers) GetMailInfo(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mail})
+}
+
+// @Summary Returns all Mails with Scheduled send time
+// @Tags Mail
+// @Param limit path int true "Limit request size"
+// @Success 200
+// @Failure 400 "Limit not a number"
+// @Failure 500 "Internal server error"
+// @Router /mail/scheduled-mails/:limit [get]
+func (h *Handlers) GetScheduledMails(c *gin.Context) {
+	limit, err := strconv.Atoi(c.Param("limit"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, nil)
+		return
+	}
+
+	var mails []models.Mail
+	if err := h.DB.Where("scheduled_at IS NOT NULL").Limit(limit).Find(&mails).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"data": mails})
 }
 
 // @Summary Remove Mail from database

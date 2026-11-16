@@ -25,7 +25,7 @@ func TestStoreMail(t *testing.T) {
 
 	router := testutil.GetTestRouter(db)
 	requestBody := fmt.Sprintf(
-		`{"from":"sender@example.com","to":["recipient@example.com"],"raw":"dGVzdCByYXc=","flags":["Seen"],"mailboxId":%d}`,
+		`{"from":"sender@example.com","to":["recipient@example.com"],"raw":"dGVzdCByYXc=","flags":["Seen"],"mailbox_id":%d}`,
 		mailbox.ID,
 	)
 	req := httptest.NewRequest(http.MethodPost, "/mail/create", strings.NewReader(requestBody))
@@ -82,7 +82,7 @@ func TestStoreMailRejectsUnknownMailbox(t *testing.T) {
 	router := testutil.GetTestRouter(db)
 
 	req := httptest.NewRequest(http.MethodPost, "/mail/create",
-		strings.NewReader(`{"from":"sender@example.com","to":["recipient@example.com"],"mailboxId":999999999}`))
+		strings.NewReader(`{"from":"sender@example.com","to":["recipient@example.com"],"mailbox_id":999999999}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -234,6 +234,37 @@ func TestGetMailInfo(t *testing.T) {
 	}
 	if result.Data.ID != mail.ID {
 		t.Fatalf("response mail ID = %d, want %d", result.Data.ID, mail.ID)
+	}
+}
+
+func TestScheduledMail(t *testing.T) {
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
+	mail := createMailForMailbox(t, db, mailbox, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("message"),
+		ScheduledAt: time.Now().Add(time.Hour),
+	})
+
+	router := testutil.GetTestRouter(db)
+
+	req := httptest.NewRequest(http.MethodGet, "/mail/scheduled-mails/5", nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+
+	var result struct {
+		Data []models.Mail `json:"data"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if result.Data[0].ID != mail.ID && result.Data[0].ScheduledAt != mail.ScheduledAt {
+		t.Fatalf("response mail ID = %d, want %d", result.Data[0].ID, mail.ID)
 	}
 }
 
