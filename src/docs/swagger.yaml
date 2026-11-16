@@ -66,14 +66,15 @@ definitions:
         type: integer
       uidvalidity:
         type: integer
+    type: object
   handlers.reqCreateMailbox:
     properties:
-      addres:
+      name:
         type: string
       ownerId:
         type: integer
     required:
-    - addres
+    - name
     - ownerId
     type: object
   models.User:
@@ -191,12 +192,6 @@ paths:
       summary: Get mail in a mailbox
       tags:
       - Mail
-  /mailbox/list/:UserID:
-    get:
-      parameters:
-      - description: The owner of the mailboxes
-        in: path
-        name: UserID
   /mailbox/create:
     post:
       parameters:
@@ -220,11 +215,19 @@ paths:
       summary: Creates a new mailbox
       tags:
       - Mailbox
-  /mailbox/info:
+  /mailbox/info/{id}:
     get:
+      parameters:
+      - description: Mailbox ID
+        in: path
+        name: id
+        required: true
+        type: integer
       responses:
         "200":
           description: OK
+        "400":
+          description: Invalid mailbox ID
         "404":
           description: Mailbox not found
         "500":
@@ -232,12 +235,12 @@ paths:
       summary: Get Mailbox data
       tags:
       - Mailbox
-  /mailbox/list:
+  /mailbox/list/:UserID:
     get:
       parameters:
-      - description: Owner of the mailbox & addres
+      - description: The owner of the mailboxes
         in: path
-        name: /:userid
+        name: UserID
         required: true
         type: integer
       responses:
@@ -250,11 +253,6 @@ paths:
         "500":
           description: Failed to get mailbox information
       summary: Return all mailboxes of a given user
-        "404":
-          description: Owner not found
-        "500":
-          description: Internal server error
-      summary: Get list of mailboxes belongin to user'
       tags:
       - Mailbox
   /user/delete/{UserID}:

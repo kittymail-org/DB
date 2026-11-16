@@ -182,6 +182,104 @@ const docTemplate = `{
                 }
             }
         },
+        "/mailbox/create": {
+            "post": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Creates a new mailbox",
+                "parameters": [
+                    {
+                        "description": "Owner of the mailbox \u0026 addres",
+                        "name": "Mailbox",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.reqCreateMailbox"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "404": {
+                        "description": "Owner not found"
+                    },
+                    "409": {
+                        "description": "Address already exists"
+                    },
+                    "422": {
+                        "description": "Invalid request body or field addres contains @"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mailbox/info/{id}": {
+            "get": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Get Mailbox data",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Mailbox ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "Invalid mailbox ID"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mailbox/list/:UserID": {
+            "get": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Return all mailboxes of a given user",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "The owner of the mailboxes",
+                        "name": "UserID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.Mailbox"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Failed to get mailbox information"
+                    }
+                }
+            }
+        },
         "/user/delete/{UserID}": {
             "delete": {
                 "tags": [
@@ -364,6 +462,41 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "handlers.Mailbox": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "integer"
+                },
+                "uidnext": {
+                    "type": "integer"
+                },
+                "uidvalidity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.reqCreateMailbox": {
+            "type": "object",
+            "required": [
+                "name",
+                "ownerId"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "ownerId": {
+                    "type": "integer"
                 }
             }
         },

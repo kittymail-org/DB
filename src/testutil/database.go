@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 )
 
@@ -19,4 +20,18 @@ func GetTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("failed to open test database: %v", err)
 	}
 	return db
+}
+
+func CleanUp(db *gorm.DB) error {
+	tables, err := db.Migrator().GetTables()
+	if err != nil {
+		return err
+	}
+
+	for _, table := range tables {
+		if err := db.Exec("TRUNCATE TABLE ? RESTART IDENTITY CASCADE", clause.Table{Name: table}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
