@@ -11,7 +11,7 @@ import (
 )
 
 type reqCreateMailbox struct {
-	OwnerID int    `json:"ownerId" binding:"required"`
+	OwnerID int    `json:"owner_id" binding:"required"`
 	Name    string `json:"name" binding:"required"`
 }
 
@@ -90,7 +90,7 @@ type Mailbox struct {
 // @Summary Return all mailboxes of a given user
 // @Tags Mailbox
 // @Param UserID path uint true "The owner of the mailboxes"
-// @Success 200 "data with list of mailboxes"
+// @Success 200 "List of mailboxes"
 // @Failure 500 "Failed to get mailbox information"
 // @Router /mailbox/list/{UserID} [get]
 func (h *Handlers) GetMailboxes(c *gin.Context) {
@@ -106,13 +106,13 @@ func (h *Handlers) GetMailboxes(c *gin.Context) {
 		result = append(result, Mailbox{m.ID, m.Owner, m.Name, m.UIDNext, m.UIDValidity})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": result})
+	c.JSON(http.StatusOK, result)
 }
 
 // @Summary Get Mailbox data
 // @Tags Mailbox
 // @Param id path int true "Mailbox ID"
-// @Success 200 "data with mailbox object"
+// @Success 200 "Mailbox object"
 // @Failure 400 "Invalid mailbox ID"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Internal server error"
@@ -134,5 +134,5 @@ func (h *Handlers) MailboxInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"data": res})
+	c.JSON(http.StatusOK, res)
 }

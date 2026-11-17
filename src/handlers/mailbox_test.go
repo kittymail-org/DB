@@ -22,7 +22,7 @@ func TestCreateMailbox(t *testing.T){
 	defer testutil.CleanUp(db)
 
 	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodPost, "/mailbox/create", strings.NewReader(`{"ownerId": ` + strconv.Itoa(int(testUser.ID)) + `, "name": "test"}`))
+	req := httptest.NewRequest(http.MethodPost, "/mailbox/create", strings.NewReader(`{"owner_id": ` + strconv.Itoa(int(testUser.ID)) + `, "name": "test"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -56,14 +56,12 @@ func TestGetMailboxes(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
 
-	var result struct {
-		Data []models.Mailbox `json:"data"`
-	}
+	var result []models.Mailbox
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result.Data) != 1 || result.Data[0].Name != "test" {
-		t.Fatalf("expected only test, got %+v. All data: %+v", result.Data[0].Name, result.Data)
+	if len(result) != 1 || result[0].Name != "test" {
+		t.Fatalf("expected only test, got %+v. All data: %+v", result[0].Name, result)
 	}
 }
 
@@ -96,13 +94,11 @@ func TestMailboxInfo(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var result struct {
-		Data models.Mailbox `json:"data"`
-	}
+	var result models.Mailbox
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if result.Data.Name != "test2" || result.Data.Owner != testUser.ID || result.Data.UIDNext != 0 || result.Data.UIDValidity != 0 {
+	if result.Name != "test2" || result.Owner != testUser.ID || result.UIDNext != 0 || result.UIDValidity != 0 {
 		t.Fatalf("invalid data in response. Data: %+v", result)
 	}
 }

@@ -33,7 +33,7 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "202": {
                         "description": "Returns id of the mail"
                     },
                     "400": {
@@ -66,7 +66,7 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
+                    "202": {
                         "description": "Returns id of the mail"
                     },
                     "400": {
@@ -97,8 +97,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK"
+                    "202": {
+                        "description": "Mail deleted"
                     },
                     "400": {
                         "description": "Invalid mail ID"
@@ -129,7 +129,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "data with object mail"
+                        "description": "Mail struct"
                     },
                     "400": {
                         "description": "Invalid mail ID"
@@ -174,7 +174,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "data with list of mails"
+                        "description": "List of mails"
                     },
                     "400": {
                         "description": "Mailbox ID, offset, or limit is invalid"
@@ -199,7 +199,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "data with list of all mails with scheduled_at not null"
+                        "description": "List of all mails with scheduled_at not null"
                     },
                     "400": {
                         "description": "Limit not a number"
@@ -263,7 +263,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "data with mailbox object"
+                        "description": "Mailbox object"
                     },
                     "400": {
                         "description": "Invalid mailbox ID"
@@ -294,7 +294,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "data with list of mailboxes"
+                        "description": "List of mailboxes"
                     },
                     "500": {
                         "description": "Failed to get mailbox information"
@@ -329,6 +329,30 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Could not delete user"
+                    }
+                }
+            }
+        },
+        "/user/exists/{name}": {
+            "get": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Check if name exists",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "name to check",
+                        "name": "name",
+                        "in": "path"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "field name_exists with bool. True - exists, False - doesnt"
+                    },
+                    "500": {
+                        "description": "Internal server error"
                     }
                 }
             }
@@ -482,6 +506,9 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "scheduled_at": {
+                    "type": "string"
+                },
                 "to": {
                     "type": "array",
                     "items": {
@@ -494,13 +521,13 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "name",
-                "ownerId"
+                "owner_id"
             ],
             "properties": {
                 "name": {
                     "type": "string"
                 },
-                "ownerId": {
+                "owner_id": {
                     "type": "integer"
                 }
             }

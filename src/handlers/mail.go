@@ -24,7 +24,7 @@ type MailRequest struct {
 // @Summary Store a mail in the database by mailboxId
 // @Tags Mail
 // @Param Mail body MailRequest true "Mail to store"
-// @Success 200 "Returns id of the mail"
+// @Success 202 "Returns id of the mail"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -72,7 +72,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Mail stored successfully", "id": stored.ID})
+	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "id": stored.ID})
 }
 
 type MailRequestByAdress struct {
@@ -86,7 +86,7 @@ type MailRequestByAdress struct {
 // @Summary Store a mail in the database by adresses
 // @Tags Mail
 // @Param Mail body MailRequestByAdress true "Mail to store"
-// @Success 200 "Returns id of the mail"
+// @Success 202 "Returns id of the mail"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -145,7 +145,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Mail stored successfully", "ids": storedIDs})
+	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "ids": storedIDs})
 }
 
 // @Summary Get mail in a mailbox
@@ -153,7 +153,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 // @Param mailboxID path uint true "Mailbox ID"
 // @Param offset path int true "Number of mails to skip"
 // @Param limit path int true "Maximum number of mails to return"
-// @Success 200 "data with list of mails"
+// @Success 200 "List of mails"
 // @Failure 400 "Mailbox ID, offset, or limit is invalid"
 // @Router /mail/list/{mailboxID}/{offset}/{limit} [GET]
 func (h *Handlers) GetMails(c *gin.Context) {
@@ -185,13 +185,13 @@ func (h *Handlers) GetMails(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mails})
+	c.JSON(http.StatusOK, mails)
 }
 
 // @Summary Get information about a specific mail
 // @Tags Mail
 // @Param mailID path string true "Mail ID"
-// @Success 200 "data with object mail"
+// @Success 200 "Mail struct"
 // @Failure 404 "ID Not Found"
 // @Failure 400 "Invalid mail ID"
 // @Failure 500 "Internal Server Error"
@@ -212,13 +212,13 @@ func (h *Handlers) GetMailInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "ok", "data": mail})
+	c.JSON(http.StatusOK, mail)
 }
 
 // @Summary Returns all Mails with Scheduled send time
 // @Tags Mail
 // @Param limit path int true "Limit request size"
-// @Success 200 "data with list of all mails with scheduled_at not null"
+// @Success 200 "List of all mails with scheduled_at not null"
 // @Failure 400 "Limit not a number"
 // @Failure 500 "Internal server error"
 // @Router /mail/scheduled-mails/{limit} [get]
@@ -235,13 +235,13 @@ func (h *Handlers) GetScheduledMails(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": mails})
+	c.JSON(http.StatusOK, mails)
 }
 
 // @Summary Remove Mail from database
 // @Tags Mail
 // @Param mailID path uint true "Mail ID"
-// @Success 200
+// @Success 202 "Mail deleted"
 // @Failure 400 "Invalid mail ID"
 // @Failure 404 "Mail not found"
 // @Failure 500 "Internal server error"
@@ -271,5 +271,5 @@ func (h *Handlers) DeleteMail(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Mail deleted Successfully"})
+	c.JSON(http.StatusAccepted, gin.H{"message": "Mail deleted Successfully"})
 }

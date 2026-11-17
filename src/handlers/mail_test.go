@@ -33,7 +33,7 @@ func TestStoreMail(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusOK {
+	if response.Code != http.StatusAccepted {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
@@ -134,7 +134,7 @@ func TestStoreMailByAdress(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusOK {
+	if response.Code != http.StatusAccepted {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 	var result struct {
@@ -202,14 +202,12 @@ func TestGetMails(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
-	var result struct {
-		Data []models.Mail `json:"data"`
-	}
+	var result []models.Mail
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result.Data) != 1 || result.Data[0].ID != mail.ID {
-		t.Fatalf("expected only mail %d, got %+v", mail.ID, result.Data)
+	if len(result) != 1 || result[0].ID != mail.ID {
+		t.Fatalf("expected only mail %d, got %+v", mail.ID, result)
 	}
 }
 
@@ -231,14 +229,12 @@ func TestGetMailInfo(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
-	var result struct {
-		Data models.Mail `json:"data"`
-	}
+	var result models.Mail
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if result.Data.ID != mail.ID {
-		t.Fatalf("response mail ID = %d, want %d", result.Data.ID, mail.ID)
+	if result.ID != mail.ID {
+		t.Fatalf("response mail ID = %d, want %d", result.ID, mail.ID)
 	}
 }
 
@@ -262,14 +258,12 @@ func TestScheduledMail(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var result struct {
-		Data []models.Mail `json:"data"`
-	}
+	var result []models.Mail
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if result.Data[0].ID != mail.ID && result.Data[0].ScheduledAt != mail.ScheduledAt {
-		t.Fatalf("response mail ID = %d, want %d", result.Data[0].ID, mail.ID)
+	if result[0].ID != mail.ID && result[0].ScheduledAt != mail.ScheduledAt {
+		t.Fatalf("response mail ID = %d, want %d", result[0].ID, mail.ID)
 	}
 }
 
@@ -289,8 +283,8 @@ func TestDeleteMail(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
 	}
 	if err := db.First(&models.Mail{}, mail.ID).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("expected mail to be deleted, got error %v", err)

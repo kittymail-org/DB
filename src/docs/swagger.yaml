@@ -48,6 +48,8 @@ definitions:
         items:
           type: integer
         type: array
+      scheduled_at:
+        type: string
       to:
         items:
           type: string
@@ -60,11 +62,11 @@ definitions:
     properties:
       name:
         type: string
-      ownerId:
+      owner_id:
         type: integer
     required:
     - name
-    - ownerId
+    - owner_id
     type: object
   models.User:
     type: object
@@ -83,7 +85,7 @@ paths:
         schema:
           $ref: '#/definitions/handlers.MailRequest'
       responses:
-        "200":
+        "202":
           description: Returns id of the mail
         "400":
           description: Invalid request body
@@ -104,7 +106,7 @@ paths:
         schema:
           $ref: '#/definitions/handlers.MailRequestByAdress'
       responses:
-        "200":
+        "202":
           description: Returns id of the mail
         "400":
           description: Invalid request body
@@ -124,8 +126,8 @@ paths:
         required: true
         type: integer
       responses:
-        "200":
-          description: OK
+        "202":
+          description: Mail deleted
         "400":
           description: Invalid mail ID
         "404":
@@ -145,7 +147,7 @@ paths:
         type: string
       responses:
         "200":
-          description: data with object mail
+          description: Mail struct
         "400":
           description: Invalid mail ID
         "404":
@@ -175,7 +177,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: data with list of mails
+          description: List of mails
         "400":
           description: Mailbox ID, offset, or limit is invalid
       summary: Get mail in a mailbox
@@ -191,7 +193,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: data with list of all mails with scheduled_at not null
+          description: List of all mails with scheduled_at not null
         "400":
           description: Limit not a number
         "500":
@@ -232,7 +234,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: data with mailbox object
+          description: Mailbox object
         "400":
           description: Invalid mailbox ID
         "404":
@@ -252,7 +254,7 @@ paths:
         type: integer
       responses:
         "200":
-          description: data with list of mailboxes
+          description: List of mailboxes
         "500":
           description: Failed to get mailbox information
       summary: Return all mailboxes of a given user
@@ -276,6 +278,21 @@ paths:
         "500":
           description: Could not delete user
       summary: Delete a user
+      tags:
+      - User
+  /user/exists/{name}:
+    get:
+      parameters:
+      - description: name to check
+        in: path
+        name: name
+        type: string
+      responses:
+        "200":
+          description: field name_exists with bool. True - exists, False - doesnt
+        "500":
+          description: Internal server error
+      summary: Check if name exists
       tags:
       - User
   /user/get:
