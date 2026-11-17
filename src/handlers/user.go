@@ -84,6 +84,12 @@ func (h *Handlers) GetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, GetUserResponse{ID: user.ID, Name: user.Name, Password: user.Password})
 }
 
+// @Summary Check if name exists
+// @Tags User
+// @Param name path string ture "name to check"
+// @Success 200 "field name_exists with bool. True - exists, False - doesnt"
+// @Failure 500 "Internal server error"
+// @Router /user/exists/{name} [get]
 func (h *Handlers) ExistsUser(c *gin.Context) {
 	name := c.Param("name")
 

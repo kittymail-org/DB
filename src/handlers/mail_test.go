@@ -118,11 +118,13 @@ func TestStoreMailByAdress(t *testing.T) {
 	})
 
 	router := testutil.GetTestRouter(db)
+	scheduledAt := time.Now().Add(time.Hour)
 	body, err := json.Marshal(handlers.MailRequestByAdress{
 		From:  "sender-" + suffix + "@example.com",
 		To:    []string{mailboxes[0].Name, mailboxes[1].Name},
 		Raw:   []byte("test message"),
 		Flags: []string{"Seen"},
+		ScheduledAt: scheduledAt,
 	})
 	if err != nil {
 		t.Fatalf("failed to encode request: %v", err)
@@ -154,6 +156,9 @@ func TestStoreMailByAdress(t *testing.T) {
 		if stored.From != "sender-"+suffix+"@example.com" || string(stored.Raw) != "test message" ||
 			len(stored.To) != 2 || stored.To[i] != mailbox.Name {
 			t.Errorf("stored mail for %q has unexpected content: %+v", mailbox.Name, stored)
+		}
+		if !stored.ScheduledAt.Equal(scheduledAt.Truncate(time.Microsecond)) {
+			t.Errorf("scheduled_at for %q = %v, want %v", mailbox.Name, stored.ScheduledAt, scheduledAt.Truncate(time.Microsecond))
 		}
 
 		var association models.MailToMailbox

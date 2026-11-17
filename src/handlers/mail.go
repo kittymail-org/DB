@@ -53,6 +53,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			To:    mail.To,
 			Raw:   mail.Raw,
 			Flags: mail.Flags,
+			ScheduledAt: mail.ScheduledAt.Truncate(time.Microsecond),
 		}
 		if err := tx.Create(&stored).Error; err != nil {
 			return err
@@ -79,6 +80,7 @@ type MailRequestByAdress struct {
 	To    []string `json:"to" binding:"required"`
 	Raw   []byte   `json:"raw"`
 	Flags []string `json:"flags"`
+	ScheduledAt time.Time `json:"scheduled_at"`
 }
 
 // @Summary Store a mail in the database by adresses
@@ -123,6 +125,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 				To:    request.To,
 				Raw:   request.Raw,
 				Flags: request.Flags,
+				ScheduledAt: request.ScheduledAt.Truncate(time.Microsecond),
 			}
 			if err := tx.Create(&stored).Error; err != nil {
 				return err
