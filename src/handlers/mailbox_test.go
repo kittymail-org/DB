@@ -94,11 +94,17 @@ func TestMailboxInfo(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var result models.Mailbox
+	var result struct {
+		ID          uint   `json:"id"`
+		OwnerID     uint   `json:"owner_id"`
+		Name        string `json:"name"`
+		UIDNext     uint32 `json:"uidnext"`
+		UIDValidity uint32 `json:"uidvalidity"`
+	}
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if result.Name != "test2" || result.Owner != testUser.ID || result.UIDNext != 0 || result.UIDValidity != 0 {
+	if result.Name != "test2" || result.OwnerID != testUser.ID || result.UIDNext != 0 || result.UIDValidity != 0 {
 		t.Fatalf("invalid data in response. Data: %+v", result)
 	}
 }

@@ -90,7 +90,7 @@ type Mailbox struct {
 // @Summary Return all mailboxes of a given user
 // @Tags Mailbox
 // @Param UserID path uint true "The owner of the mailboxes"
-// @Success 200 "List of mailboxes"
+// @Success 200 {array} Mailbox "List of mailboxes"
 // @Failure 500 "Failed to get mailbox information"
 // @Router /mailbox/list/{UserID} [get]
 func (h *Handlers) GetMailboxes(c *gin.Context) {
@@ -112,7 +112,7 @@ func (h *Handlers) GetMailboxes(c *gin.Context) {
 // @Summary Get Mailbox data
 // @Tags Mailbox
 // @Param id path int true "Mailbox ID"
-// @Success 200 "Mailbox object"
+// @Success 200 {object} Mailbox "Mailbox object"
 // @Failure 400 "Invalid mailbox ID"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Internal server error"
@@ -134,5 +134,6 @@ func (h *Handlers) MailboxInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
-	c.JSON(http.StatusOK, res)
+	response := Mailbox{res.ID, res.Owner, res.Name, res.UIDNext, res.UIDValidity}
+	c.JSON(http.StatusOK, response)
 }

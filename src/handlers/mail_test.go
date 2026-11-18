@@ -95,9 +95,18 @@ func TestStoreMailRejectsUnknownMailbox(t *testing.T) {
 func TestStoreMailByAdress(t *testing.T) {
 	db := getMailTestDB(t)
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 10)
+	users := []models.User{
+		{Name: "first-" + suffix, Password: []byte("test")},
+		{Name: "second-" + suffix, Password: []byte("test")},
+	}
+	for i := range users {
+		if err := db.Create(&users[i]).Error; err != nil {
+			t.Fatalf("failed to create test user: %v", err)
+		}
+	}
 	mailboxes := []models.Mailbox{
-		{Owner: 987654321, Name: "first-" + suffix},
-		{Owner: 987654321, Name: "second-" + suffix},
+		{Owner: users[0].ID, Name: "inbox"},
+		{Owner: users[1].ID, Name: "inbox"},
 	}
 	for i := range mailboxes {
 		if err := db.Create(&mailboxes[i]).Error; err != nil {
@@ -115,13 +124,16 @@ func TestStoreMailByAdress(t *testing.T) {
 		if err := db.Unscoped().Where("id IN ?", []uint{mailboxes[0].ID, mailboxes[1].ID}).Delete(&models.Mailbox{}).Error; err != nil {
 			t.Errorf("failed to clean up test mailboxes: %v", err)
 		}
+		if err := db.Unscoped().Where("id IN ?", []uint{users[0].ID, users[1].ID}).Delete(&models.User{}).Error; err != nil {
+			t.Errorf("failed to clean up test users: %v", err)
+		}
 	})
 
 	router := testutil.GetTestRouter(db)
 	scheduledAt := time.Now().Add(time.Hour)
 	body, err := json.Marshal(handlers.MailRequestByAdress{
 		From:  "sender-" + suffix + "@example.com",
-		To:    []string{mailboxes[0].Name, mailboxes[1].Name},
+		To:    []string{users[0].Name, users[1].Name},
 		Raw:   []byte("test message"),
 		Flags: []string{"Seen"},
 		ScheduledAt: scheduledAt,
@@ -154,7 +166,7 @@ func TestStoreMailByAdress(t *testing.T) {
 			t.Fatalf("failed to load mail for %q: %v", mailbox.Name, err)
 		}
 		if stored.From != "sender-"+suffix+"@example.com" || string(stored.Raw) != "test message" ||
-			len(stored.To) != 2 || stored.To[i] != mailbox.Name {
+			len(stored.To) != 2 || stored.To[i] != users[i].Name {
 			t.Errorf("stored mail for %q has unexpected content: %+v", mailbox.Name, stored)
 		}
 		if !stored.ScheduledAt.Equal(scheduledAt.Truncate(time.Microsecond)) {
@@ -294,7 +306,7 @@ func TestDeleteMail(t *testing.T) {
 func getMailTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	db := testutil.GetTestDB(t)
-	if err := db.AutoMigrate(&models.Mail{}, &models.Mailbox{}, &models.MailToMailbox{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.Mail{}, &models.Mailbox{}, &models.MailToMailbox{}); err != nil {
 		t.Fatalf("failed to migrate mail tables: %v", err)
 	}
 	return db

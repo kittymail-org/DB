@@ -120,7 +120,7 @@ const docTemplate = `{
                 "summary": "Get information about a specific mail",
                 "parameters": [
                     {
-                        "type": "string",
+                        "type": "integer",
                         "description": "Mail ID",
                         "name": "mailID",
                         "in": "path",
@@ -129,7 +129,10 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Mail struct"
+                        "description": "Mail struct",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.mailResponse"
+                        }
                     },
                     "400": {
                         "description": "Invalid mail ID"
@@ -174,7 +177,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of mails"
+                        "description": "List of mails",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.mailResponse"
+                            }
+                        }
                     },
                     "400": {
                         "description": "Mailbox ID, offset, or limit is invalid"
@@ -199,7 +208,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of all mails with scheduled_at not null"
+                        "description": "List of all mails with scheduled_at not null",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.mailResponse"
+                            }
+                        }
                     },
                     "400": {
                         "description": "Limit not a number"
@@ -263,7 +278,10 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Mailbox object"
+                        "description": "Mailbox object",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.Mailbox"
+                        }
                     },
                     "400": {
                         "description": "Invalid mailbox ID"
@@ -294,7 +312,13 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of mailboxes"
+                        "description": "List of mailboxes",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.Mailbox"
+                            }
+                        }
                     },
                     "500": {
                         "description": "Failed to get mailbox information"
@@ -499,6 +523,61 @@ const docTemplate = `{
                 },
                 "from": {
                     "type": "string"
+                },
+                "raw": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "handlers.Mailbox": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "integer"
+                },
+                "uidnext": {
+                    "type": "integer"
+                },
+                "uidvalidity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.mailResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
                 },
                 "raw": {
                     "type": "array",

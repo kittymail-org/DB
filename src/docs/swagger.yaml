@@ -58,6 +58,42 @@ definitions:
     - from
     - to
     type: object
+  handlers.Mailbox:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      owner_id:
+        type: integer
+      uidnext:
+        type: integer
+      uidvalidity:
+        type: integer
+    type: object
+  handlers.mailResponse:
+    properties:
+      created_at:
+        type: string
+      flags:
+        items:
+          type: string
+        type: array
+      from:
+        type: string
+      id:
+        type: integer
+      raw:
+        items:
+          type: integer
+        type: array
+      scheduled_at:
+        type: string
+      to:
+        items:
+          type: string
+        type: array
+    type: object
   handlers.reqCreateMailbox:
     properties:
       name:
@@ -144,10 +180,12 @@ paths:
         in: path
         name: mailID
         required: true
-        type: string
+        type: integer
       responses:
         "200":
           description: Mail struct
+          schema:
+            $ref: '#/definitions/handlers.mailResponse'
         "400":
           description: Invalid mail ID
         "404":
@@ -178,6 +216,10 @@ paths:
       responses:
         "200":
           description: List of mails
+          schema:
+            items:
+              $ref: '#/definitions/handlers.mailResponse'
+            type: array
         "400":
           description: Mailbox ID, offset, or limit is invalid
       summary: Get mail in a mailbox
@@ -194,6 +236,10 @@ paths:
       responses:
         "200":
           description: List of all mails with scheduled_at not null
+          schema:
+            items:
+              $ref: '#/definitions/handlers.mailResponse'
+            type: array
         "400":
           description: Limit not a number
         "500":
@@ -235,6 +281,8 @@ paths:
       responses:
         "200":
           description: Mailbox object
+          schema:
+            $ref: '#/definitions/handlers.Mailbox'
         "400":
           description: Invalid mailbox ID
         "404":
@@ -255,6 +303,10 @@ paths:
       responses:
         "200":
           description: List of mailboxes
+          schema:
+            items:
+              $ref: '#/definitions/handlers.Mailbox'
+            type: array
         "500":
           description: Failed to get mailbox information
       summary: Return all mailboxes of a given user

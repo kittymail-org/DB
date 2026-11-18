@@ -13,11 +13,11 @@ import (
 )
 
 type MailRequest struct {
-	From      string   `json:"from" binding:"required"`
-	To        []string `json:"to" binding:"required"`
-	Raw       []byte   `json:"raw"`
-	Flags     []string `json:"flags"`
-	MailboxID uint     `json:"mailbox_id" binding:"required"`
+	From        string    `json:"from" binding:"required"`
+	To          []string  `json:"to" binding:"required"`
+	Raw         []byte    `json:"raw"`
+	Flags       []string  `json:"flags"`
+	MailboxID   uint      `json:"mailbox_id" binding:"required"`
 	ScheduledAt time.Time `json:"scheduled_at"`
 }
 
@@ -49,10 +49,10 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		}
 
 		stored = models.Mail{
-			From:  mail.From,
-			To:    mail.To,
-			Raw:   mail.Raw,
-			Flags: mail.Flags,
+			From:        mail.From,
+			To:          mail.To,
+			Raw:         mail.Raw,
+			Flags:       mail.Flags,
 			ScheduledAt: mail.ScheduledAt.Truncate(time.Microsecond),
 		}
 		if err := tx.Create(&stored).Error; err != nil {
@@ -76,10 +76,10 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 }
 
 type MailRequestByAdress struct {
-	From  string   `json:"from" binding:"required"`
-	To    []string `json:"to" binding:"required"`
-	Raw   []byte   `json:"raw"`
-	Flags []string `json:"flags"`
+	From        string    `json:"from" binding:"required"`
+	To          []string  `json:"to" binding:"required"`
+	Raw         []byte    `json:"raw"`
+	Flags       []string  `json:"flags"`
 	ScheduledAt time.Time `json:"scheduled_at"`
 }
 
@@ -111,7 +111,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 			seen[name] = struct{}{}
 
 			var mailbox models.Mailbox
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("name = ?", name).First(&mailbox).Error; err != nil {
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Joins("JOIN users ON users.id = mailboxes.owner").Where("users.name = ?", name).First(&mailbox).Error; err != nil {
 				return err
 			}
 			assignedUID := mailbox.UIDNext
@@ -119,12 +119,12 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 			if err := tx.Save(&mailbox).Error; err != nil {
 				return err
 			}
-
+			
 			stored := models.Mail{
-				From:  request.From,
-				To:    request.To,
-				Raw:   request.Raw,
-				Flags: request.Flags,
+				From:        request.From,
+				To:          request.To,
+				Raw:         request.Raw,
+				Flags:       request.Flags,
 				ScheduledAt: request.ScheduledAt.Truncate(time.Microsecond),
 			}
 			if err := tx.Create(&stored).Error; err != nil {
@@ -148,12 +148,22 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "ids": storedIDs})
 }
 
+type mailResponse struct {
+	ID          uint      `json:"id"`
+	From        string    `json:"from"`
+	To          []string  `json:"to"`
+	Raw         []byte    `json:"raw"`
+	ScheduledAt time.Time `json:"scheduled_at"`
+	Flags       []string  `json:"flags"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 // @Summary Get mail in a mailbox
 // @Tags Mail
 // @Param mailboxID path uint true "Mailbox ID"
 // @Param offset path int true "Number of mails to skip"
 // @Param limit path int true "Maximum number of mails to return"
-// @Success 200 "List of mails"
+// @Success 200 {array} mailResponse "List of mails"
 // @Failure 400 "Mailbox ID, offset, or limit is invalid"
 // @Router /mail/list/{mailboxID}/{offset}/{limit} [GET]
 func (h *Handlers) GetMails(c *gin.Context) {
@@ -185,13 +195,26 @@ func (h *Handlers) GetMails(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, mails)
+	var response []mailResponse
+	for _, mail := range mails {
+		response = append(response, mailResponse{
+			ID:          mail.ID,
+			From:        mail.From,
+			To:          mail.To,
+			Raw:         mail.Raw,
+			ScheduledAt: mail.ScheduledAt,
+			Flags:       mail.Flags,
+			CreatedAt:   mail.CreatedAt,
+		})
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // @Summary Get information about a specific mail
 // @Tags Mail
-// @Param mailID path string true "Mail ID"
-// @Success 200 "Mail struct"
+// @Param mailID path uint true "Mail ID"
+// @Success 200 {object} mailResponse "Mail struct"
 // @Failure 404 "ID Not Found"
 // @Failure 400 "Invalid mail ID"
 // @Failure 500 "Internal Server Error"
@@ -212,13 +235,22 @@ func (h *Handlers) GetMailInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, mail)
+	response := mailResponse{
+		ID:          mail.ID,
+		From:        mail.From,
+		To:          mail.To,
+		Raw:         mail.Raw,
+		ScheduledAt: mail.ScheduledAt,
+		Flags:       mail.Flags,
+		CreatedAt:   mail.CreatedAt,
+	}
+	c.JSON(http.StatusOK, response)
 }
 
 // @Summary Returns all Mails with Scheduled send time
 // @Tags Mail
 // @Param limit path int true "Limit request size"
-// @Success 200 "List of all mails with scheduled_at not null"
+// @Success 200 {array} mailResponse "List of all mails with scheduled_at not null"
 // @Failure 400 "Limit not a number"
 // @Failure 500 "Internal server error"
 // @Router /mail/scheduled-mails/{limit} [get]
@@ -235,7 +267,20 @@ func (h *Handlers) GetScheduledMails(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, mails)
+	var response []mailResponse
+	for _, mail := range mails {
+		response = append(response, mailResponse{
+			ID:          mail.ID,
+			From:        mail.From,
+			To:          mail.To,
+			Raw:         mail.Raw,
+			ScheduledAt: mail.ScheduledAt,
+			Flags:       mail.Flags,
+			CreatedAt:   mail.CreatedAt,
+		})
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // @Summary Remove Mail from database
