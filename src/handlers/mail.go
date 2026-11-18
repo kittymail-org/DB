@@ -150,11 +150,12 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 
 type mailResponse struct {
 	ID          uint      `json:"id"`
+	UID         uint      `json:"uid"`
 	From        string    `json:"from"`
-	To          []string  `json:"to"`
+	To          []string  `gorm:"serializer:json" json:"to"`
 	Raw         []byte    `json:"raw"`
 	ScheduledAt time.Time `json:"scheduled_at"`
-	Flags       []string  `json:"flags"`
+	Flags       []string  `gorm:"serializer:json" json:"flags"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
@@ -183,8 +184,9 @@ func (h *Handlers) GetMails(c *gin.Context) {
 		return
 	}
 
-	var mails []models.Mail
+	var mails []mailResponse
 	if err := h.DB.Model(&models.Mail{}).
+		Select("mails.*, mail_to_mailboxes.uid").
 		Joins("JOIN mail_to_mailboxes ON mail_to_mailboxes.mail_id = mails.id").
 		Where("mail_to_mailboxes.mailbox_id = ?", mailboxID).
 		Order("mails.id ASC").
@@ -199,6 +201,7 @@ func (h *Handlers) GetMails(c *gin.Context) {
 	for _, mail := range mails {
 		response = append(response, mailResponse{
 			ID:          mail.ID,
+			UID:         mail.UID,
 			From:        mail.From,
 			To:          mail.To,
 			Raw:         mail.Raw,

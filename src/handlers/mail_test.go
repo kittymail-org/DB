@@ -132,10 +132,10 @@ func TestStoreMailByAdress(t *testing.T) {
 	router := testutil.GetTestRouter(db)
 	scheduledAt := time.Now().Add(time.Hour)
 	body, err := json.Marshal(handlers.MailRequestByAdress{
-		From:  "sender-" + suffix + "@example.com",
-		To:    []string{users[0].Name, users[1].Name},
-		Raw:   []byte("test message"),
-		Flags: []string{"Seen"},
+		From:        "sender-" + suffix + "@example.com",
+		To:          []string{users[0].Name, users[1].Name},
+		Raw:         []byte("test message"),
+		Flags:       []string{"Seen"},
 		ScheduledAt: scheduledAt,
 	})
 	if err != nil {
@@ -193,12 +193,17 @@ func TestGetMails(t *testing.T) {
 	db := getMailTestDB(t)
 	mailbox := createMailTestMailbox(t, db)
 	otherMailbox := createMailTestMailbox(t, db)
-	mail := createMailForMailbox(t, db, mailbox, models.Mail{
+	mail := createMailForMailbox(t, db, mailbox, 42, models.Mail{
 		From: "sender@example.com",
 		To:   []string{"recipient@example.com"},
 		Raw:  []byte("first"),
 	})
-	createMailForMailbox(t, db, otherMailbox, models.Mail{
+	secondMail := createMailForMailbox(t, db, mailbox, 43, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("second"),
+	})
+	createMailForMailbox(t, db, otherMailbox, 1, models.Mail{
 		From: "other@example.com",
 		To:   []string{"other@example.com"},
 		Raw:  []byte("other"),
@@ -214,12 +219,29 @@ func TestGetMails(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
-	var result []models.Mail
+
+	var result []struct {
+		ID          uint      `json:"id"`
+		UID         uint      `json:"uid"`
+		From        string    `json:"from"`
+		To          []string  `json:"to"`
+		Raw         []byte    `json:"raw"`
+		ScheduledAt time.Time `json:"scheduled_at"`
+		Flags       []string  `json:"flags"`
+		CreatedAt   time.Time `json:"created_at"`
+	}
+
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result) != 1 || result[0].ID != mail.ID {
-		t.Fatalf("expected only mail %d, got %+v", mail.ID, result)
+	if len(result) != 2 || result[0].ID != mail.ID || result[1].ID != secondMail.ID {
+		t.Fatalf("expected mails %d and %d, got %+v", mail.ID, secondMail.ID, result)
+	}
+	if result[0].UID != 42 {
+		t.Fatalf("response mail UID = %d, want 42", result[0].UID)
+	}
+	if result[1].UID != 43 {
+		t.Fatalf("second response mail UID = %d, want 43", result[1].UID)
 	}
 }
 
@@ -253,10 +275,10 @@ func TestGetMailInfo(t *testing.T) {
 func TestScheduledMail(t *testing.T) {
 	db := getMailTestDB(t)
 	mailbox := createMailTestMailbox(t, db)
-	mail := createMailForMailbox(t, db, mailbox, models.Mail{
-		From: "sender@example.com",
-		To:   []string{"recipient@example.com"},
-		Raw:  []byte("message"),
+	mail := createMailForMailbox(t, db, mailbox, 1, models.Mail{
+		From:        "sender@example.com",
+		To:          []string{"recipient@example.com"},
+		Raw:         []byte("message"),
 		ScheduledAt: time.Now().Add(time.Hour),
 	})
 
@@ -282,7 +304,7 @@ func TestScheduledMail(t *testing.T) {
 func TestDeleteMail(t *testing.T) {
 	db := getMailTestDB(t)
 	mailbox := createMailTestMailbox(t, db)
-	mail := createMailForMailbox(t, db, mailbox, models.Mail{
+	mail := createMailForMailbox(t, db, mailbox, 1, models.Mail{
 		From: "sender@example.com",
 		To:   []string{"recipient@example.com"},
 		Raw:  []byte("message"),
@@ -348,12 +370,13 @@ func createMailTestRecord(t *testing.T, db *gorm.DB, mail models.Mail) models.Ma
 	return mail
 }
 
-func createMailForMailbox(t *testing.T, db *gorm.DB, mailbox models.Mailbox, mail models.Mail) models.Mail {
+func createMailForMailbox(t *testing.T, db *gorm.DB, mailbox models.Mailbox, uid uint32, mail models.Mail) models.Mail {
 	t.Helper()
 	mail = createMailTestRecord(t, db, mail)
 	if err := db.Create(&models.MailToMailbox{
 		MailID:    mail.ID,
 		MailboxID: mailbox.ID,
+		UID:       uid,
 	}).Error; err != nil {
 		t.Fatalf("failed to associate test mail with mailbox: %v", err)
 	}
