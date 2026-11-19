@@ -59,9 +59,6 @@ func TestStoreMail(t *testing.T) {
 		t.Errorf("stored mail = (from %q, to %q, raw %q), want (sender@example.com, recipient@example.com, test raw)",
 			stored.From, stored.To, stored.Raw)
 	}
-	if len(stored.Flags) != 1 || stored.Flags[0] != "Seen" {
-		t.Errorf("stored flags = %v, want [Seen]", stored.Flags)
-	}
 	var association models.MailToMailbox
 	if err := db.Where("mail_id = ? AND mailbox_id = ?", stored.ID, mailbox.ID).
 		First(&association).Error; err != nil {

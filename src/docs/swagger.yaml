@@ -71,6 +71,17 @@ definitions:
       uidvalidity:
         type: integer
     type: object
+  handlers.flagsRequest:
+    properties:
+      flags:
+        items:
+          type: string
+        type: array
+      mail_id:
+        type: integer
+      mailbox_id:
+        type: integer
+    type: object
   handlers.mailResponse:
     properties:
       created_at:
@@ -312,6 +323,27 @@ paths:
         "500":
           description: Failed to get mailbox information
       summary: Return all mailboxes of a given user
+      tags:
+      - Mailbox
+  /mailbox/set-flags:
+    patch:
+      parameters:
+      - description: List of flags to set and ids of mail and mailbox
+        in: body
+        name: Mailbox
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.flagsRequest'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Invalid body
+        "404":
+          description: Couldnt find mail or mailbox id, as described in response
+        "500":
+          description: Internal server error
+      summary: Set Flags for specific mail to mailbox relation
       tags:
       - Mailbox
   /user/delete/{UserID}:

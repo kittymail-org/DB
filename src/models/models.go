@@ -8,19 +8,17 @@ import (
 
 type Mail struct {
 	gorm.Model
-	From        string   `gorm:"not null"`
-	To          []string `gorm:"not null;serializer:json"`
-	Raw         []byte
+	From  string   `gorm:"not null"`
+	To    []string `gorm:"not null;serializer:json"`
+	Raw   []byte
 	ScheduledAt *time.Time
-	Flags       []string `gorm:"serializer:json"`
 }
 
 type MailToMailbox struct {
-	MailID    uint    `gorm:"primaryKey"`
-	Mail      Mail    `gorm:"foreignKey:MailID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
-	MailboxID uint    `gorm:"primaryKey"`
-	Mailbox   Mailbox `gorm:"foreignKey:MailboxID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
+	MailID    uint    `gorm:"foreignKey:MailID"`
+	MailboxID uint    `gorm:"foreignKey:MailboxID"`
 	UID       uint32
+	Flags []string `gorm:"serializer:json"`
 }
 
 type Mailbox struct {

@@ -61,7 +61,6 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			From:        mail.From,
 			To:          mail.To,
 			Raw:         mail.Raw,
-			Flags:       mail.Flags,
 			ScheduledAt: truncateTime(mail.ScheduledAt),
 		}
 		if err := tx.Create(&stored).Error; err != nil {
@@ -133,7 +132,6 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 				From:        request.From,
 				To:          request.To,
 				Raw:         request.Raw,
-				Flags:       request.Flags,
 				ScheduledAt: truncateTime(request.ScheduledAt),
 			}
 			if err := tx.Create(&stored).Error; err != nil {
@@ -253,7 +251,6 @@ func (h *Handlers) GetMailInfo(c *gin.Context) {
 		To:          mail.To,
 		Raw:         mail.Raw,
 		ScheduledAt: mail.ScheduledAt,
-		Flags:       mail.Flags,
 		CreatedAt:   mail.CreatedAt,
 	}
 	c.JSON(http.StatusOK, response)
@@ -287,7 +284,6 @@ func (h *Handlers) GetScheduledMails(c *gin.Context) {
 			To:          mail.To,
 			Raw:         mail.Raw,
 			ScheduledAt: mail.ScheduledAt,
-			Flags:       mail.Flags,
 			CreatedAt:   mail.CreatedAt,
 		})
 	}

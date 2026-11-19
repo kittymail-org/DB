@@ -326,6 +326,39 @@ const docTemplate = `{
                 }
             }
         },
+        "/mailbox/set-flags": {
+            "patch": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Set Flags for specific mail to mailbox relation",
+                "parameters": [
+                    {
+                        "description": "List of flags to set and ids of mail and mailbox",
+                        "name": "Mailbox",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.flagsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Invalid body"
+                    },
+                    "404": {
+                        "description": "Couldnt find mail or mailbox id, as described in response"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/user/delete/{UserID}": {
             "delete": {
                 "tags": [
@@ -557,6 +590,23 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "uidvalidity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.flagsRequest": {
+            "type": "object",
+            "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mail_id": {
+                    "type": "integer"
+                },
+                "mailbox_id": {
                     "type": "integer"
                 }
             }

@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func TestCreateMailbox(t *testing.T){
+func TestCreateMailbox(t *testing.T) {
 	db := testutil.GetTestDB(t)
 
 	testUser, err := testutil.CreateTestUser(db)
@@ -65,7 +65,6 @@ func TestGetMailboxes(t *testing.T) {
 	}
 }
 
-
 func TestMailboxInfo(t *testing.T) {
 	db := testutil.GetTestDB(t)
 
@@ -106,5 +105,48 @@ func TestMailboxInfo(t *testing.T) {
 	}
 	if result.Name != "test2" || result.OwnerID != testUser.ID || result.UIDNext != 0 || result.UIDValidity != 0 {
 		t.Fatalf("invalid data in response. Data: %+v", result)
+	}
+}
+
+func TestSetFlags(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	mailbox, err := testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	mail, err := testutil.CreateTestMail(db)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	_, err = testutil.JoinMailAndMailbox(db, mail.ID, mailbox.ID)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPatch, "/mailbox/set-flags",
+		strings.NewReader(`{"mail_id": `+strconv.Itoa(int(mail.ID))+`, "mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`, "flags": ["test"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	var relation models.MailToMailbox
+	if err := db.Where("mailbox_id = ? AND mail_id = ?", mailbox.ID, mail.ID).First(&relation).Error; err != nil {
+		t.Fatalf("failed to find relation: %v", err)
+	}
+
+	if len(relation.Flags) != 1 || relation.Flags[0] != "test" {
+		t.Fatalf("expected flag test, got %+v", relation.Flags)
 	}
 }

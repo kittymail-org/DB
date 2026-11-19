@@ -84,7 +84,7 @@ func TestIfExistsEmails(t *testing.T) {
 
 	testUser, err := testutil.CreateTestUser(db)
 	if err != nil {
-		t.Fatalf("Couldnt create test user")
+		t.Fatalf("Couldnt create test user: %+v", err.Error())
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/user/exists/"+testUser.Name, nil)

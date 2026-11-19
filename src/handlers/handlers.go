@@ -37,5 +37,6 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mailbox.POST("/create", h.CreateMailbox)
 		mailbox.GET("/list/:UserID", h.GetMailboxes)
 		mailbox.GET("/info/:id", h.MailboxInfo)
+		mailbox.PATCH("/set-flags", h.SetFlags)
 	}
 }
