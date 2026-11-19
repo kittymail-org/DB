@@ -107,6 +107,13 @@ definitions:
       uid:
         type: integer
     type: object
+  handlers.nameRequest:
+    properties:
+      mailbox_id:
+        type: integer
+      name:
+        type: string
+    type: object
   handlers.reqCreateMailbox:
     properties:
       name:
@@ -274,8 +281,6 @@ paths:
           description: Returns mailbox id
         "404":
           description: Owner not found
-        "409":
-          description: Address already exists
         "422":
           description: Invalid request body or field addres contains @
         "500":
@@ -344,6 +349,27 @@ paths:
         "500":
           description: Internal server error
       summary: Set Flags for specific mail to mailbox relation
+      tags:
+      - Mailbox
+  /mailbox/set-name:
+    patch:
+      parameters:
+      - description: Name and mailbox id
+        in: body
+        name: Mailbox
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.nameRequest'
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Bad request
+        "404":
+          description: Mailbox not found
+        "500":
+          description: Internal server error
+      summary: Change mailbox name
       tags:
       - Mailbox
   /user/delete/{UserID}:

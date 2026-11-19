@@ -22,7 +22,7 @@ func TestCreateMailbox(t *testing.T) {
 	defer testutil.CleanUp(db)
 
 	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodPost, "/mailbox/create", strings.NewReader(`{"owner_id": ` + strconv.Itoa(int(testUser.ID)) + `, "name": "test"}`))
+	req := httptest.NewRequest(http.MethodPost, "/mailbox/create", strings.NewReader(`{"owner_id": `+strconv.Itoa(int(testUser.ID))+`, "name": "test"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -47,7 +47,7 @@ func TestGetMailboxes(t *testing.T) {
 	defer testutil.CleanUp(db)
 
 	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodGet, "/mailbox/list/" + strconv.Itoa(int(testUser.ID)), strings.NewReader(``))
+	req := httptest.NewRequest(http.MethodGet, "/mailbox/list/"+strconv.Itoa(int(testUser.ID)), strings.NewReader(``))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
@@ -148,5 +148,33 @@ func TestSetFlags(t *testing.T) {
 
 	if len(relation.Flags) != 1 || relation.Flags[0] != "test" {
 		t.Fatalf("expected flag test, got %+v", relation.Flags)
+	}
+}
+
+func TestSetName(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	mailbox := createMailTestMailbox(t, db)
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPatch, "/mailbox/set-name",
+		strings.NewReader(`{"mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`, "name": "new_name_test"}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	var res models.Mailbox
+	if err := db.Where("id = ?", mailbox.ID).First(&res).Error; err != nil {
+		t.Fatalf("failed to find mailbox: %v", err)
+	}
+
+	if res.Name != "new_name_test" {
+		t.Fatalf("expected mailbox name %q, got %q", "new_name_test", res.Name)
 	}
 }

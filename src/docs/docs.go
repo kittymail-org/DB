@@ -249,9 +249,6 @@ const docTemplate = `{
                     "404": {
                         "description": "Owner not found"
                     },
-                    "409": {
-                        "description": "Address already exists"
-                    },
                     "422": {
                         "description": "Invalid request body or field addres contains @"
                     },
@@ -352,6 +349,39 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Couldnt find mail or mailbox id, as described in response"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mailbox/set-name": {
+            "patch": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Change mailbox name",
+                "parameters": [
+                    {
+                        "description": "Name and mailbox id",
+                        "name": "Mailbox",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.nameRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
                     },
                     "500": {
                         "description": "Internal server error"
@@ -646,6 +676,17 @@ const docTemplate = `{
                 },
                 "uid": {
                     "type": "integer"
+                }
+            }
+        },
+        "handlers.nameRequest": {
+            "type": "object",
+            "properties": {
+                "mailbox_id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },

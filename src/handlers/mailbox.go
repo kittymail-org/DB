@@ -123,6 +123,45 @@ func (h *Handlers) MailboxInfo(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
+type nameRequest struct {
+	Name       string `json:"name"`
+	Mailbox_id uint   `json:"mailbox_id"`
+}
+
+// @Summary Change mailbox name
+// @Tags Mailbox
+// @Param Mailbox body nameRequest true "Name and mailbox id"
+// @Success 202
+// @Failure 400 "Bad request"
+// @Failure 404 "Mailbox not found"
+// @Failure 500 "Internal server error"
+// @Router /mailbox/set-name [patch]
+func (h *Handlers) SetName(c *gin.Context) {
+	var req nameRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, nil)
+		return
+	}
+
+	var mailbox models.Mailbox
+	if err := h.DB.Where("id = ?", req.Mailbox_id).First(&mailbox).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, nil)
+			return
+		}
+		c.JSON(http.StatusInternalServerError, nil)
+		return
+	}
+
+	mailbox.Name = req.Name
+	if err := h.DB.Save(&mailbox).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusAccepted, nil)
+}
+
 type flagsRequest struct {
 	MailID    uint     `json:"mail_id"`
 	MailboxID uint     `json:"mailbox_id"`
