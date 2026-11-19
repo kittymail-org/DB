@@ -93,6 +93,8 @@ definitions:
         items:
           type: string
         type: array
+      uid:
+        type: integer
     type: object
   handlers.reqCreateMailbox:
     properties:

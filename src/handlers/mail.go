@@ -12,13 +12,22 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+func truncateTime(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+
+	truncated := t.Truncate(time.Microsecond)
+	return &truncated
+}
+
 type MailRequest struct {
-	From        string    `json:"from" binding:"required"`
-	To          []string  `json:"to" binding:"required"`
-	Raw         []byte    `json:"raw"`
-	Flags       []string  `json:"flags"`
-	MailboxID   uint      `json:"mailbox_id" binding:"required"`
-	ScheduledAt time.Time `json:"scheduled_at"`
+	From        string     `json:"from" binding:"required"`
+	To          []string   `json:"to" binding:"required"`
+	Raw         []byte     `json:"raw"`
+	Flags       []string   `json:"flags"`
+	MailboxID   uint       `json:"mailbox_id" binding:"required"`
+	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
 // @Summary Store a mail in the database by mailboxId
@@ -53,7 +62,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			To:          mail.To,
 			Raw:         mail.Raw,
 			Flags:       mail.Flags,
-			ScheduledAt: mail.ScheduledAt.Truncate(time.Microsecond),
+			ScheduledAt: truncateTime(mail.ScheduledAt),
 		}
 		if err := tx.Create(&stored).Error; err != nil {
 			return err
@@ -76,11 +85,11 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 }
 
 type MailRequestByAdress struct {
-	From        string    `json:"from" binding:"required"`
-	To          []string  `json:"to" binding:"required"`
-	Raw         []byte    `json:"raw"`
-	Flags       []string  `json:"flags"`
-	ScheduledAt time.Time `json:"scheduled_at"`
+	From        string     `json:"from" binding:"required"`
+	To          []string   `json:"to" binding:"required"`
+	Raw         []byte     `json:"raw"`
+	Flags       []string   `json:"flags"`
+	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
 // @Summary Store a mail in the database by adresses
@@ -119,13 +128,13 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 			if err := tx.Save(&mailbox).Error; err != nil {
 				return err
 			}
-			
+
 			stored := models.Mail{
 				From:        request.From,
 				To:          request.To,
 				Raw:         request.Raw,
 				Flags:       request.Flags,
-				ScheduledAt: request.ScheduledAt.Truncate(time.Microsecond),
+				ScheduledAt: truncateTime(request.ScheduledAt),
 			}
 			if err := tx.Create(&stored).Error; err != nil {
 				return err
@@ -149,14 +158,14 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 }
 
 type mailResponse struct {
-	ID          uint      `json:"id"`
-	UID         uint      `json:"uid"`
-	From        string    `json:"from"`
-	To          []string  `gorm:"serializer:json" json:"to"`
-	Raw         []byte    `json:"raw"`
-	ScheduledAt time.Time `json:"scheduled_at"`
-	Flags       []string  `gorm:"serializer:json" json:"flags"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          uint       `json:"id"`
+	UID         uint       `json:"uid"`
+	From        string     `json:"from"`
+	To          []string   `gorm:"serializer:json" json:"to"`
+	Raw         []byte     `json:"raw"`
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	Flags       []string   `gorm:"serializer:json" json:"flags"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 // @Summary Get mail in a mailbox

@@ -8,11 +8,11 @@ import (
 
 type Mail struct {
 	gorm.Model
-	From  string   `gorm:"not null"`
-	To    []string `gorm:"not null;serializer:json"`
-	Raw   []byte
-	ScheduledAt time.Time
-	Flags []string `gorm:"serializer:json"`
+	From        string   `gorm:"not null"`
+	To          []string `gorm:"not null;serializer:json"`
+	Raw         []byte
+	ScheduledAt *time.Time
+	Flags       []string `gorm:"serializer:json"`
 }
 
 type MailToMailbox struct {

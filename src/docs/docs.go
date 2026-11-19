@@ -593,6 +593,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "uid": {
+                    "type": "integer"
                 }
             }
         },
