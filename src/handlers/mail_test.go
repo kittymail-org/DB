@@ -127,13 +127,13 @@ func TestStoreMailByAdress(t *testing.T) {
 	})
 
 	router := testutil.GetTestRouter(db)
-	scheduledAt := time.Now().Add(time.Hour)
+	scheduledAt := time.Now().Add(time.Hour).Truncate(time.Microsecond)
 	body, err := json.Marshal(handlers.MailRequestByAdress{
 		From:        "sender-" + suffix + "@example.com",
 		To:          []string{users[0].Name, users[1].Name},
 		Raw:         []byte("test message"),
 		Flags:       []string{"Seen"},
-		ScheduledAt: scheduledAt,
+		ScheduledAt: &scheduledAt,
 	})
 	if err != nil {
 		t.Fatalf("failed to encode request: %v", err)
@@ -272,11 +272,12 @@ func TestGetMailInfo(t *testing.T) {
 func TestScheduledMail(t *testing.T) {
 	db := getMailTestDB(t)
 	mailbox := createMailTestMailbox(t, db)
+	scheduledAt := time.Now().Add(time.Hour).Truncate(time.Microsecond)
 	mail := createMailForMailbox(t, db, mailbox, 1, models.Mail{
 		From:        "sender@example.com",
 		To:          []string{"recipient@example.com"},
 		Raw:         []byte("message"),
-		ScheduledAt: time.Now().Add(time.Hour),
+		ScheduledAt: &scheduledAt,
 	})
 
 	router := testutil.GetTestRouter(db)
@@ -289,12 +290,21 @@ func TestScheduledMail(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var result []models.Mail
+	var result []struct {
+		ID          uint       `json:"id"`
+		ScheduledAt *time.Time `json:"scheduled_at"`
+	}
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if result[0].ID != mail.ID && result[0].ScheduledAt != mail.ScheduledAt {
+	if len(result) != 1 {
+		t.Fatalf("expected 1 scheduled mail, got %d", len(result))
+	}
+	if result[0].ID != mail.ID {
 		t.Fatalf("response mail ID = %d, want %d", result[0].ID, mail.ID)
+	}
+	if result[0].ScheduledAt == nil || !result[0].ScheduledAt.Equal(scheduledAt) {
+		t.Fatalf("response scheduled_at = %v, want %v", result[0].ScheduledAt, scheduledAt)
 	}
 }
 
