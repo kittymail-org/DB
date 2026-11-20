@@ -178,3 +178,46 @@ func TestSetName(t *testing.T) {
 		t.Fatalf("expected mailbox name %q, got %q", "new_name_test", res.Name)
 	}
 }
+
+func TestCopyMail(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	mailbox, err := testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	mailboxRec, err := testutil.CreateTestMailbox(db, testUser.ID, "test_rec")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	mail, err := testutil.CreateTestMail(db)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	_, err = testutil.JoinMailAndMailbox(db, mail.ID, mailbox.ID)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+	
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPost, "/mailbox/copy-mail",
+		strings.NewReader(`{"mail_id": `+strconv.Itoa(int(mail.ID))+`, "reciving_mailbox_id": `+strconv.Itoa(int(mailboxRec.ID))+`, "current_mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	var relation models.MailToMailbox
+	if err := db.Where("mailbox_id = ? AND mail_id = ?", mailboxRec.ID, mail.ID).First(&relation).Error; err != nil {
+		t.Fatalf("failed to find relation: %v", err)
+	}
+}

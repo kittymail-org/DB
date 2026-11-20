@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"kittymail-database/models"
 	"net/http"
 	"strconv"
@@ -217,6 +218,79 @@ func (h *Handlers) SetFlags(c *gin.Context) {
 		Where("mailbox_id = ? AND mail_id = ?", req.MailboxID, req.MailID).
 		Select("Flags").
 		Updates(&models.MailToMailbox{Flags: req.Flags}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusAccepted, nil)
+}
+
+type copyRequest struct {
+	CurMailboxId uint `json:"current_mailbox_id"`
+	RecMailboxId uint `json:"reciving_mailbox_id"`
+	MailId       uint `json:"mail_id"`
+}
+
+// @Summary Copies relation mail-mailbox to another mailbox
+// @Tags Mailbox
+// @Param Mailbox body copyRequest true "IDs of current mailbox, receiving mailbox, and mail"
+// @Success 202
+// @Failure 400 "Bad request"
+// @Failure 404 "Mailbox or mail to mailbox relation not found"
+// @Failure 500 "Internal server error"
+// @Router /mailbox/copy-mail [post]
+func (h *Handlers) CopyMailToAnotherMailbox(c *gin.Context) {
+	var req copyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, nil)
+		return
+	}
+
+	notFoundMessage := ""
+	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("id = ?", req.CurMailboxId).First(&models.Mailbox{}).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				notFoundMessage = "Current mailbox not found"
+			}
+			return err
+		}
+
+		var recivingMailbox models.Mailbox
+		if err := tx.Where("id = ?", req.RecMailboxId).First(&recivingMailbox).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				notFoundMessage = "Reciving mailbox not found"
+			}
+			return err
+		}
+
+		var res models.MailToMailbox
+		if err := tx.Where("mailbox_id = ? AND mail_id = ?", req.CurMailboxId, req.MailId).First(&res).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				notFoundMessage = "Mail to mailbox relation not found"
+			}
+			return err
+		}
+
+		uid := recivingMailbox.UIDNext
+		recivingMailbox.UIDNext++
+		if err := tx.Save(&recivingMailbox).Error; err != nil {
+			return err
+		}
+
+		copy := models.MailToMailbox{
+			MailboxID: req.RecMailboxId,
+			MailID:    res.MailID,
+			UID:       uid,
+			Flags:     res.Flags,
+		}
+
+		return tx.Create(&copy).Error
+	})
+	if err != nil {
+		if notFoundMessage != "" && errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": notFoundMessage})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
