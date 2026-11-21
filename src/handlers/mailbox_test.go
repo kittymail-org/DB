@@ -62,7 +62,7 @@ func TestGetMailboxes(t *testing.T) {
 		Name        string `json:"name"`
 		UIDNext     uint32 `json:"uidnext"`
 		UIDValidity uint32 `json:"uidvalidity"`
-		NumOfMails	int    `json:"num_of_mails"`
+		NumOfMails  int    `json:"num_of_mails"`
 	}
 
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
@@ -169,7 +169,7 @@ func TestCopyMail(t *testing.T) {
 	}
 
 	defer testutil.CleanUp(db)
-	
+
 	router := testutil.GetTestRouter(db)
 	req := httptest.NewRequest(http.MethodPost, "/mailbox/copy-mail",
 		strings.NewReader(`{"mail_id": `+strconv.Itoa(int(mail.ID))+`, "reciving_mailbox_id": `+strconv.Itoa(int(mailboxRec.ID))+`, "current_mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`}`))
@@ -184,5 +184,48 @@ func TestCopyMail(t *testing.T) {
 	var relation models.MailToMailbox
 	if err := db.Where("mailbox_id = ? AND mail_id = ?", mailboxRec.ID, mail.ID).First(&relation).Error; err != nil {
 		t.Fatalf("failed to find relation: %v", err)
+	}
+}
+
+func TestDeleteMailbox(t *testing.T) {
+	db := testutil.GetTestDB(t)
+	user, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	mailbox, err := testutil.CreateTestMailbox(db, user.ID, "delete-test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	if _, err := testutil.JoinMailAndMailbox(db, 999999, mailbox.ID); err != nil {
+		t.Fatalf("failed to associate mail with mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodDelete,
+		"/mailbox/delete/"+strconv.Itoa(int(mailbox.ID)), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	var mailboxCount int64
+	if err := db.Model(&models.Mailbox{}).Where("id = ?", mailbox.ID).Count(&mailboxCount).Error; err != nil {
+		t.Fatalf("failed to check mailbox deletion: %v", err)
+	}
+	if mailboxCount != 0 {
+		t.Fatalf("expected mailbox %d to be deleted, found %d records", mailbox.ID, mailboxCount)
+	}
+
+	var relationCount int64
+	if err := db.Model(&models.MailToMailbox{}).Where("mailbox_id = ?", mailbox.ID).Count(&relationCount).Error; err != nil {
+		t.Fatalf("failed to check mail relation deletion: %v", err)
+	}
+	if relationCount != 0 {
+		t.Fatalf("expected mail relations for mailbox %d to be deleted, found %d", mailbox.ID, relationCount)
 	}
 }

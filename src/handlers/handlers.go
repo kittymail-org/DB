@@ -41,5 +41,6 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mailbox.GET("/info/:id", h.MailboxInfo)
 		mailbox.PATCH("/set-name", h.SetName)
 		mailbox.POST("/copy-mail", h.CopyMailToAnotherMailbox)
+		mailbox.DELETE("/delete/:id", h.DeleteMailbox)
 	}
 }

@@ -71,7 +71,7 @@ type mailboxResponse struct {
 	Name        string `json:"name"`
 	UIDNext     uint32 `json:"uidnext"`
 	UIDValidity uint32 `json:"uidvalidity"`
-	NumOfMails	int    `json:"num_of_mails"`
+	NumOfMails  int64  `json:"num_of_mails"`
 }
 
 // @Summary Return all mailboxes of a given user
@@ -90,12 +90,12 @@ func (h *Handlers) GetMailboxes(c *gin.Context) {
 
 	var result []mailboxResponse
 	for _, m := range resp {
-		var mails []models.MailToMailbox
-		if err := h.DB.Where("mailbox_id = ?", m.ID).Find(&mails).Error; err != nil{
+		var mails int64
+		if err := h.DB.Where("mailbox_id = ?", m.ID).Find(&models.MailToMailbox{}).Count(&mails).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, nil)
 			return
 		}
-		result = append(result, mailboxResponse{m.ID, m.Owner, m.Name, m.UIDNext, m.UIDValidity, len(mails)})
+		result = append(result, mailboxResponse{m.ID, m.Owner, m.Name, m.UIDNext, m.UIDValidity, mails})
 	}
 
 	c.JSON(http.StatusOK, result)
@@ -241,6 +241,47 @@ func (h *Handlers) CopyMailToAnotherMailbox(c *gin.Context) {
 	if err != nil {
 		if notFoundMessage != "" && errors.Is(err, gorm.ErrRecordNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": notFoundMessage})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusAccepted, nil)
+}
+
+// @Summary Delete a mailbox and its mail relations
+// @Tags Mailbox
+// @Param id path int true "Mailbox ID"
+// @Success 202
+// @Failure 400 "Invalid mailbox ID"
+// @Failure 404 "Mailbox not found"
+// @Failure 500 "Internal server error"
+// @Router /mailbox/delete/{id} [delete]
+func (h *Handlers) DeleteMailbox(c *gin.Context) {
+
+	// TODO: Delete mails that no longer have mailbox connected
+
+	mailboxID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid mailbox ID"})
+		return
+	}
+
+	err = h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("id = ?", mailboxID).Delete(&models.Mailbox{}).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Where("mailbox_id = ?", mailboxID).Delete(&models.MailToMailbox{}).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Mailbox not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
