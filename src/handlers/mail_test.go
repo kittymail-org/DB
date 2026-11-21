@@ -269,6 +269,99 @@ func TestGetMailInfo(t *testing.T) {
 	}
 }
 
+func TestSetFlags(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	mailbox, err := testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	mail, err := testutil.CreateTestMail(db)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+	_, err = testutil.JoinMailAndMailbox(db, mail.ID, mailbox.ID)
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPatch, "/mail/set-flags",
+		strings.NewReader(`{"mail_id": `+strconv.Itoa(int(mail.ID))+`, "mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`, "flags": ["test"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	var relation models.MailToMailbox
+	if err := db.Where("mailbox_id = ? AND mail_id = ?", mailbox.ID, mail.ID).First(&relation).Error; err != nil {
+		t.Fatalf("failed to find relation: %v", err)
+	}
+
+	if len(relation.Flags) != 1 || relation.Flags[0] != "test" {
+		t.Fatalf("expected flag test, got %+v", relation.Flags)
+	}
+}
+
+func TestGetFlags(t *testing.T) {
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
+	mail := createMailForMailbox(t, db, mailbox, 1, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("message"),
+	})
+
+	if err := db.Model(&models.MailToMailbox{}).
+		Where("mail_id = ? AND mailbox_id = ?", mail.ID, mailbox.ID).
+		Select("Flags").
+		Updates(&models.MailToMailbox{Flags: []string{"Seen", "Flagged"}}).Error; err != nil {
+		t.Fatalf("failed to set test flags: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodGet,
+		fmt.Sprintf("/mail/flags/%d/%d", mail.ID, mailbox.ID), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+
+	var result []string
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if len(result) != 2 || result[0] != "Seen" || result[1] != "Flagged" {
+		t.Fatalf("response flags = %+v, want [Seen Flagged]", result)
+	}
+}
+
+func TestGetFlagsNotFound(t *testing.T) {
+	db := getMailTestDB(t)
+	router := testutil.GetTestRouter(db)
+
+	req := httptest.NewRequest(http.MethodGet, "/mail/flags/999999999/999999999", nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.Code, response.Body.String())
+	}
+}
+
 func TestScheduledMail(t *testing.T) {
 	db := getMailTestDB(t)
 	mailbox := createMailTestMailbox(t, db)

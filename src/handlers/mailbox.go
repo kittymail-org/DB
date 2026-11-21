@@ -177,68 +177,6 @@ func (h *Handlers) SetName(c *gin.Context) {
 	c.JSON(http.StatusAccepted, nil)
 }
 
-type flagsRequest struct {
-	MailID    uint     `json:"mail_id"`
-	MailboxID uint     `json:"mailbox_id"`
-	Flags     []string `gorm:"serializer:json" json:"flags"`
-}
-
-// @Summary Set Flags for specific mail to mailbox relation
-// @Tags Mailbox
-// @Param Mailbox body flagsRequest true "List of flags to set and ids of mail and mailbox"
-// @Success 201
-// @Failure 400 "Invalid body"
-// @Failure 404 "Couldnt find mail or mailbox id, as described in response"
-// @Failure 500 "Internal server error"
-// @Router /mailbox/set-flags [patch]
-func (h *Handlers) SetFlags(c *gin.Context) {
-	var req flagsRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, nil)
-		return
-	}
-
-	var mail models.Mail
-	if err := h.DB.First(&mail, req.MailID).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Mail not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, nil)
-		return
-	}
-
-	var mailbox models.Mailbox
-	if err := h.DB.Where("id = ?", req.MailboxID).First(&mailbox).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Mailbox not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	var res models.MailToMailbox
-	if err := h.DB.Where("mailbox_id = ? AND mail_id = ?", req.MailboxID, req.MailID).First(&res).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Mail to mailbox relation not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	if err := h.DB.Model(&models.MailToMailbox{}).
-		Where("mailbox_id = ? AND mail_id = ?", req.MailboxID, req.MailID).
-		Select("Flags").
-		Updates(&models.MailToMailbox{Flags: req.Flags}).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusAccepted, nil)
-}
-
 type copyRequest struct {
 	CurMailboxId uint `json:"current_mailbox_id"`
 	RecMailboxId uint `json:"reciving_mailbox_id"`

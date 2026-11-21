@@ -30,6 +30,8 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mail.DELETE("/delete/:mailID", h.DeleteMail)
 		mail.GET("/list/:mailboxID/:offset/:limit", h.GetMails)
 		mail.GET("/info/:mailID", h.GetMailInfo)
+		mail.GET("/flags/:mail_id/:mailbox_id", h.GetFlags)
+		mail.PATCH("/set-flags", h.SetFlags)
 		mail.GET("/scheduled-mails/:limit", h.GetScheduledMails)
 	}
 	{
@@ -37,7 +39,6 @@ func (h *Handlers) Load(router *gin.Engine) {
 		mailbox.POST("/create", h.CreateMailbox)
 		mailbox.GET("/list/:UserID", h.GetMailboxes)
 		mailbox.GET("/info/:id", h.MailboxInfo)
-		mailbox.PATCH("/set-flags", h.SetFlags)
 		mailbox.PATCH("/set-name", h.SetName)
 		mailbox.POST("/copy-mail", h.CopyMailToAnotherMailbox)
 	}
