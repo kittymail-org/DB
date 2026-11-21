@@ -65,18 +65,19 @@ func (h *Handlers) CreateMailbox(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"id": mailbox.ID})
 }
 
-type Mailbox struct {
+type mailboxResponse struct {
 	ID          uint   `json:"id"`
 	OwnerID     uint   `json:"owner_id"`
 	Name        string `json:"name"`
 	UIDNext     uint32 `json:"uidnext"`
 	UIDValidity uint32 `json:"uidvalidity"`
+	NumOfMails	int    `json:"num_of_mails"`
 }
 
 // @Summary Return all mailboxes of a given user
 // @Tags Mailbox
 // @Param UserID path uint true "The owner of the mailboxes"
-// @Success 200 {array} Mailbox "List of mailboxes"
+// @Success 200 {array} mailboxResponse "List of mailboxes"
 // @Failure 500 "Failed to get mailbox information"
 // @Router /mailbox/list/{UserID} [get]
 func (h *Handlers) GetMailboxes(c *gin.Context) {
@@ -87,18 +88,31 @@ func (h *Handlers) GetMailboxes(c *gin.Context) {
 		return
 	}
 
-	var result []Mailbox
+	var result []mailboxResponse
 	for _, m := range resp {
-		result = append(result, Mailbox{m.ID, m.Owner, m.Name, m.UIDNext, m.UIDValidity})
+		var mails []models.MailToMailbox
+		if err := h.DB.Where("mailbox_id = ?", m.ID).Find(&mails).Error; err != nil{
+			c.JSON(http.StatusInternalServerError, nil)
+			return
+		}
+		result = append(result, mailboxResponse{m.ID, m.Owner, m.Name, m.UIDNext, m.UIDValidity, len(mails)})
 	}
 
 	c.JSON(http.StatusOK, result)
 }
 
+type mailbox struct {
+	ID          uint   `json:"id"`
+	OwnerID     uint   `json:"owner_id"`
+	Name        string `json:"name"`
+	UIDNext     uint32 `json:"uidnext"`
+	UIDValidity uint32 `json:"uidvalidity"`
+}
+
 // @Summary Get Mailbox data
 // @Tags Mailbox
 // @Param id path int true "Mailbox ID"
-// @Success 200 {object} Mailbox "Mailbox object"
+// @Success 200 {object} mailbox "Mailbox object"
 // @Failure 400 "Invalid mailbox ID"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Internal server error"
@@ -120,7 +134,7 @@ func (h *Handlers) MailboxInfo(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, nil)
 		return
 	}
-	response := Mailbox{res.ID, res.Owner, res.Name, res.UIDNext, res.UIDValidity}
+	response := mailbox{res.ID, res.Owner, res.Name, res.UIDNext, res.UIDValidity}
 	c.JSON(http.StatusOK, response)
 }
 

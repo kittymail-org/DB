@@ -56,11 +56,19 @@ func TestGetMailboxes(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
 
-	var result []models.Mailbox
+	var result []struct {
+		ID          uint   `json:"id"`
+		OwnerID     uint   `json:"owner_id"`
+		Name        string `json:"name"`
+		UIDNext     uint32 `json:"uidnext"`
+		UIDValidity uint32 `json:"uidvalidity"`
+		NumOfMails	int    `json:"num_of_mails"`
+	}
+
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result) != 1 || result[0].Name != "test" {
+	if len(result) != 1 || result[0].Name != "test" || result[0].NumOfMails != 0 {
 		t.Fatalf("expected only test, got %+v. All data: %+v", result[0].Name, result)
 	}
 }
