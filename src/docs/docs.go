@@ -34,7 +34,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "202": {
-                        "description": "Returns id of the mail"
+                        "description": "Returns id and uid of the mail"
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -67,7 +67,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "202": {
-                        "description": "Returns id of the mail"
+                        "description": "Returns ids and uids of the mails"
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -218,6 +218,39 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Limit not a number"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mailbox/copy-mail": {
+            "post": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Copies relation mail-mailbox to another mailbox",
+                "parameters": [
+                    {
+                        "description": "IDs of current mailbox, receiving mailbox, and mail",
+                        "name": "Mailbox",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.copyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "404": {
+                        "description": "Mailbox or mail to mailbox relation not found"
                     },
                     "500": {
                         "description": "Internal server error"
@@ -620,6 +653,20 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "uidvalidity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.copyRequest": {
+            "type": "object",
+            "properties": {
+                "current_mailbox_id": {
+                    "type": "integer"
+                },
+                "mail_id": {
+                    "type": "integer"
+                },
+                "reciving_mailbox_id": {
                     "type": "integer"
                 }
             }

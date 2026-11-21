@@ -71,6 +71,15 @@ definitions:
       uidvalidity:
         type: integer
     type: object
+  handlers.copyRequest:
+    properties:
+      current_mailbox_id:
+        type: integer
+      mail_id:
+        type: integer
+      reciving_mailbox_id:
+        type: integer
+    type: object
   handlers.flagsRequest:
     properties:
       flags:
@@ -142,7 +151,7 @@ paths:
           $ref: '#/definitions/handlers.MailRequest'
       responses:
         "202":
-          description: Returns id of the mail
+          description: Returns id and uid of the mail
         "400":
           description: Invalid request body
         "404":
@@ -163,7 +172,7 @@ paths:
           $ref: '#/definitions/handlers.MailRequestByAdress'
       responses:
         "202":
-          description: Returns id of the mail
+          description: Returns ids and uids of the mails
         "400":
           description: Invalid request body
         "404":
@@ -267,6 +276,27 @@ paths:
       summary: Returns all Mails with Scheduled send time
       tags:
       - Mail
+  /mailbox/copy-mail:
+    post:
+      parameters:
+      - description: IDs of current mailbox, receiving mailbox, and mail
+        in: body
+        name: Mailbox
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.copyRequest'
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Bad request
+        "404":
+          description: Mailbox or mail to mailbox relation not found
+        "500":
+          description: Internal server error
+      summary: Copies relation mail-mailbox to another mailbox
+      tags:
+      - Mailbox
   /mailbox/create:
     post:
       parameters:

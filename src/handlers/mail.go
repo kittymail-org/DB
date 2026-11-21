@@ -33,7 +33,7 @@ type MailRequest struct {
 // @Summary Store a mail in the database by mailboxId
 // @Tags Mail
 // @Param Mail body MailRequest true "Mail to store"
-// @Success 202 "Returns id of the mail"
+// @Success 202 "Returns id and uid of the mail"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -44,6 +44,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		return
 	}
 
+	var assignedUID uint32
 	var stored models.Mail
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		var mailbox models.Mailbox
@@ -51,7 +52,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			return err
 		}
 
-		assignedUID := mailbox.UIDNext
+		assignedUID = mailbox.UIDNext
 		mailbox.UIDNext++
 		if err := tx.Save(&mailbox).Error; err != nil {
 			return err
@@ -80,7 +81,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "id": stored.ID})
+	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "id": stored.ID, "uid": assignedUID})
 }
 
 type MailRequestByAdress struct {
@@ -94,7 +95,7 @@ type MailRequestByAdress struct {
 // @Summary Store a mail in the database by adresses
 // @Tags Mail
 // @Param Mail body MailRequestByAdress true "Mail to store"
-// @Success 202 "Returns id of the mail"
+// @Success 202 "Returns ids and uids of the mails"
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -109,6 +110,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		return
 	}
 
+	var storedUID []uint32
 	var storedIDs []uint
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		seen := make(map[string]struct{}, len(request.To))
@@ -141,6 +143,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 				return err
 			}
 			storedIDs = append(storedIDs, stored.ID)
+			storedUID = append(storedUID, assignedUID)
 		}
 		return nil
 	})
@@ -152,7 +155,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "ids": storedIDs})
+	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "ids": storedIDs, "uids": storedUID})
 }
 
 type mailResponse struct {
