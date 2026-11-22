@@ -2,6 +2,7 @@ package handlers_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"kittymail-database/models"
 	"kittymail-database/testutil"
 	"net/http"
@@ -186,6 +187,70 @@ func TestCopyMail(t *testing.T) {
 		t.Fatalf("failed to find relation: %v", err)
 	}
 }
+
+func TestSetMailboxFlags(t *testing.T) {
+	db := testutil.GetTestDB(t)
+
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
+	mailbox, err := testutil.CreateTestMailbox(db, testUser.ID, "test")
+	if err != nil {
+		t.Fatalf("failed to create test mailbox: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodPatch, "/mailbox/set-flags",
+		strings.NewReader(`{"mailbox_id": `+strconv.Itoa(int(mailbox.ID))+`, "flags": ["test"]}`))
+	req.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	}
+
+	if err := db.First(&mailbox, mailbox.ID).Error; err != nil {
+		t.Fatalf("failed to refresh variable mailbox")
+	}
+
+	if len(mailbox.Flags) != 1 || mailbox.Flags[0] != "test" {
+		t.Fatalf("expected flag test, got %+v", mailbox.Flags)
+	}
+}
+
+func TestGetMailboxFlags(t *testing.T) {
+	db := getMailTestDB(t)
+	mailbox := createMailTestMailbox(t, db)
+	mailbox.Flags = []string{"Seen", "Flagged"}
+	if err := db.Save(mailbox).Error; err != nil {
+		t.Fatalf("failed to set mailbox flags: %v", err)
+	}
+
+	defer testutil.CleanUp(db)
+
+	router := testutil.GetTestRouter(db)
+	req := httptest.NewRequest(http.MethodGet,
+		fmt.Sprintf("/mailbox/flags/%d", mailbox.ID), nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	}
+
+	var result []string
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("failed to decode response body: %v", err)
+	}
+	if len(result) != 2 || result[0] != "Seen" || result[1] != "Flagged" {
+		t.Fatalf("response flags = %+v, want [Seen Flagged]", result)
+	}
+}
+
 
 func TestDeleteMailbox(t *testing.T) {
 	db := testutil.GetTestDB(t)

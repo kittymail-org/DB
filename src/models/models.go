@@ -27,6 +27,7 @@ type Mailbox struct {
 	Name        string `gorm:"not null"`
 	UIDNext     uint32
 	UIDValidity uint32
+	Flags []string `gorm:"serializer:json"`
 }
 
 type User struct {

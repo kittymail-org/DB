@@ -250,6 +250,78 @@ func (h *Handlers) CopyMailToAnotherMailbox(c *gin.Context) {
 	c.JSON(http.StatusAccepted, nil)
 }
 
+type mailboxFlagRequest struct {
+	MailID    uint     `json:"mail_id"`
+	MailboxID uint     `json:"mailbox_id"`
+	Flags     []string `gorm:"serializer:json" json:"flags"`
+}
+
+
+// @Summary Set Flags for specific mail to mailbox relation
+// @Tags Mailbox
+// @Param Mailbox body flagsRequest true "List of flags to set and ids of mail and mailbox"
+// @Success 201
+// @Failure 400 "Invalid body"
+// @Failure 404 "Couldnt find mail or mailbox id, as described in response"
+// @Failure 500 "Internal server error"
+// @Router /mailbox/set-flags [patch]
+func (h *Handlers) SetMailboxFlags(c *gin.Context) {
+	var req mailboxFlagRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, nil)
+		return
+	}
+
+	var res models.Mailbox
+	if err := h.DB.Where("id = ?", req.MailboxID).First(&res).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Mailbox not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	if err := h.DB.Model(&models.Mailbox{}).
+		Where("id = ?", req.MailboxID).
+		Select("Flags").
+		Updates(&models.Mailbox{Flags: req.Flags}).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusAccepted, nil)
+}
+
+// @Summary Returns list of flags corresponding to specific mail and mailbox
+// @Tags Mailbox
+// @Param mail_id path int true "Mail ID"
+// @Param mailbox_id path int true "Mailbox ID"
+// @Success 200 {array} flagResponse "Mail flags"
+// @Failure 404 "Mail-to-mailbox relationship not found"
+// @Failure 500 "Internal server error"
+// @Router /mailbox/flags/{mailbox_id} [get]
+func (h *Handlers) GetMailboxFlags(c *gin.Context) {
+	mailboxId, err := strconv.Atoi(c.Param("mailbox_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Mailbox ID is invalid"})
+		return
+	}
+
+	var mailbox models.Mailbox
+	if err := h.DB.Where("id = ?", mailboxId).First(&mailbox).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "mail to mailbox not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, mailbox.Flags)
+}
+
+
 // @Summary Delete a mailbox and its mail relations
 // @Tags Mailbox
 // @Param id path int true "Mailbox ID"
