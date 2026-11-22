@@ -1,5 +1,49 @@
 basePath: /
 definitions:
+  handlers.CopyRequest:
+    properties:
+      current_mailbox_id:
+        type: integer
+      mail_id:
+        type: integer
+      reciving_mailbox_id:
+        type: integer
+    type: object
+  handlers.CreateMailboxRequest:
+    properties:
+      name:
+        type: string
+      owner_id:
+        type: integer
+    required:
+    - name
+    - owner_id
+    type: object
+  handlers.CreateMailboxResponse:
+    properties:
+      id:
+        type: integer
+    type: object
+  handlers.CreateUserRequest:
+    properties:
+      name:
+        type: string
+      password:
+        items:
+          type: integer
+        type: array
+    type: object
+  handlers.FlagsRequest:
+    properties:
+      flags:
+        items:
+          type: string
+        type: array
+      mail_id:
+        type: integer
+      mailbox_id:
+        type: integer
+    type: object
   handlers.GetUserResponse:
     properties:
       id:
@@ -58,43 +102,7 @@ definitions:
     - from
     - to
     type: object
-  handlers.StoreMailResponse:
-    properties:
-      id:
-        type: integer
-      message:
-        type: string
-      uid:
-        type: integer
-    type: object
-  handlers.copyRequest:
-    properties:
-      current_mailbox_id:
-        type: integer
-      mail_id:
-        type: integer
-      reciving_mailbox_id:
-        type: integer
-    type: object
-  handlers.flagsRequest:
-    properties:
-      flags:
-        items:
-          type: string
-        type: array
-      mail_id:
-        type: integer
-      mailbox_id:
-        type: integer
-    type: object
-  handlers.flagsResponse:
-    properties:
-      flags:
-        items:
-          type: string
-        type: array
-    type: object
-  handlers.mailResponse:
+  handlers.MailResponse:
     properties:
       created_at:
         type: string
@@ -119,20 +127,7 @@ definitions:
       uid:
         type: integer
     type: object
-  handlers.mailbox:
-    properties:
-      id:
-        type: integer
-      name:
-        type: string
-      owner_id:
-        type: integer
-      uidnext:
-        type: integer
-      uidvalidity:
-        type: integer
-    type: object
-  handlers.mailboxFlagRequest:
+  handlers.MailboxFlagRequest:
     properties:
       flags:
         items:
@@ -141,8 +136,12 @@ definitions:
       mailbox_id:
         type: integer
     type: object
-  handlers.mailboxResponse:
+  handlers.MailboxResponse:
     properties:
+      flags:
+        items:
+          type: string
+        type: array
       id:
         type: integer
       name:
@@ -153,27 +152,22 @@ definitions:
         type: integer
       uidnext:
         type: integer
-      uidvalidity:
-        type: integer
     type: object
-  handlers.nameRequest:
+  handlers.NameRequest:
     properties:
       mailbox_id:
         type: integer
       name:
         type: string
     type: object
-  handlers.reqCreateMailbox:
+  handlers.StoreMailResponse:
     properties:
-      name:
-        type: string
-      owner_id:
+      id:
         type: integer
-    required:
-    - name
-    - owner_id
-    type: object
-  models.User:
+      mailbox_id:
+        type: integer
+      uid:
+        type: integer
     type: object
 info:
   contact: {}
@@ -190,8 +184,8 @@ paths:
         schema:
           $ref: '#/definitions/handlers.MailRequest'
       responses:
-        "202":
-          description: Returns id and uid of the mail
+        "201":
+          description: Created
           schema:
             $ref: '#/definitions/handlers.StoreMailResponse'
         "400":
@@ -213,8 +207,8 @@ paths:
         schema:
           $ref: '#/definitions/handlers.MailRequestByAdress'
       responses:
-        "202":
-          description: Returns ids and uids of the mails
+        "201":
+          description: Created
         "400":
           description: Invalid request body
         "404":
@@ -234,7 +228,7 @@ paths:
         type: integer
       responses:
         "202":
-          description: Mail deleted
+          description: Accepted
         "400":
           description: Invalid mail ID
         "404":
@@ -242,53 +236,6 @@ paths:
         "500":
           description: Internal server error
       summary: Remove Mail from database
-      tags:
-      - Mail
-  /mail/flags/{mail_id}/{mailbox_id}:
-    get:
-      parameters:
-      - description: Mail ID
-        in: path
-        name: mail_id
-        required: true
-        type: integer
-      - description: Mailbox ID
-        in: path
-        name: mailbox_id
-        required: true
-        type: integer
-      responses:
-        "200":
-          description: Mail flags
-          schema:
-            $ref: '#/definitions/handlers.flagsResponse'
-        "404":
-          description: Mail-to-mailbox relationship not found
-        "500":
-          description: Internal server error
-      summary: Returns list of flags corresponding to specific mail and mailbox
-      tags:
-      - Mail
-  /mail/info/{mailID}:
-    get:
-      parameters:
-      - description: Mail ID
-        in: path
-        name: mailID
-        required: true
-        type: integer
-      responses:
-        "200":
-          description: Mail struct
-          schema:
-            $ref: '#/definitions/handlers.mailResponse'
-        "400":
-          description: Invalid mail ID
-        "404":
-          description: ID Not Found
-        "500":
-          description: Internal Server Error
-      summary: Get information about a specific mail
       tags:
       - Mail
   /mail/list/{mailboxID}/{offset}/{limit}:
@@ -311,10 +258,10 @@ paths:
         type: integer
       responses:
         "200":
-          description: List of mails
+          description: OK
           schema:
             items:
-              $ref: '#/definitions/handlers.mailResponse'
+              $ref: '#/definitions/handlers.MailResponse'
             type: array
         "400":
           description: Mailbox ID, offset, or limit is invalid
@@ -331,10 +278,10 @@ paths:
         type: integer
       responses:
         "200":
-          description: List of all mails with scheduled_at not null
+          description: OK
           schema:
             items:
-              $ref: '#/definitions/handlers.mailResponse'
+              $ref: '#/definitions/handlers.MailResponse'
             type: array
         "400":
           description: Limit not a number
@@ -351,10 +298,10 @@ paths:
         name: Mail
         required: true
         schema:
-          $ref: '#/definitions/handlers.flagsRequest'
+          $ref: '#/definitions/handlers.FlagsRequest'
       responses:
-        "201":
-          description: Created
+        "202":
+          description: Accepted
         "400":
           description: Invalid body
         "404":
@@ -372,10 +319,10 @@ paths:
         name: Mailbox
         required: true
         schema:
-          $ref: '#/definitions/handlers.copyRequest'
+          $ref: '#/definitions/handlers.CopyRequest'
       responses:
-        "202":
-          description: Accepted
+        "201":
+          description: Created
         "400":
           description: Bad request
         "404":
@@ -393,10 +340,12 @@ paths:
         name: Mailbox
         required: true
         schema:
-          $ref: '#/definitions/handlers.reqCreateMailbox'
+          $ref: '#/definitions/handlers.CreateMailboxRequest'
       responses:
         "201":
-          description: Returns mailbox id
+          description: Created
+          schema:
+            $ref: '#/definitions/handlers.CreateMailboxResponse'
         "404":
           description: Owner not found
         "422":
@@ -426,50 +375,6 @@ paths:
       summary: Delete a mailbox and its mail relations
       tags:
       - Mailbox
-  /mailbox/flags/{mailbox_id}:
-    get:
-      parameters:
-      - description: Mailbox ID
-        in: path
-        name: mailbox_id
-        required: true
-        type: integer
-      responses:
-        "200":
-          description: Mailbox flags
-          schema:
-            $ref: '#/definitions/handlers.flagsResponse'
-        "400":
-          description: Bad request
-        "404":
-          description: Mailbox not found
-        "500":
-          description: Internal server error
-      summary: Returns list of flags corresponding to specific mailbox
-      tags:
-      - Mailbox
-  /mailbox/info/{id}:
-    get:
-      parameters:
-      - description: Mailbox ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      responses:
-        "200":
-          description: Mailbox object
-          schema:
-            $ref: '#/definitions/handlers.mailbox'
-        "400":
-          description: Invalid mailbox ID
-        "404":
-          description: Mailbox not found
-        "500":
-          description: Internal server error
-      summary: Get Mailbox data
-      tags:
-      - Mailbox
   /mailbox/list/{UserID}:
     get:
       parameters:
@@ -483,7 +388,7 @@ paths:
           description: List of mailboxes
           schema:
             items:
-              $ref: '#/definitions/handlers.mailboxResponse'
+              $ref: '#/definitions/handlers.MailboxResponse'
             type: array
         "500":
           description: Failed to get mailbox information
@@ -498,7 +403,7 @@ paths:
         name: Mailbox
         required: true
         schema:
-          $ref: '#/definitions/handlers.mailboxFlagRequest'
+          $ref: '#/definitions/handlers.MailboxFlagRequest'
       responses:
         "201":
           description: Created
@@ -519,7 +424,7 @@ paths:
         name: Mailbox
         required: true
         schema:
-          $ref: '#/definitions/handlers.nameRequest'
+          $ref: '#/definitions/handlers.NameRequest'
       responses:
         "202":
           description: Accepted
@@ -541,8 +446,8 @@ paths:
         required: true
         type: integer
       responses:
-        "200":
-          description: OK
+        "202":
+          description: Accepted
         "400":
           description: Missing arguments
         "404":
@@ -597,7 +502,7 @@ paths:
         name: User
         required: true
         schema:
-          $ref: '#/definitions/models.User'
+          $ref: '#/definitions/handlers.CreateUserRequest'
       responses:
         "201":
           description: Created

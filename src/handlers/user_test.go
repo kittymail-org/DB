@@ -1,21 +1,15 @@
 package handlers_test
 
 import (
-"encoding/json"
-"io"
-"net/http"
-"net/http/httptest"
-"strconv"
-"strings"
-"testing"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
 
-"kittymail-database/testutil"
-
-// "github.com/gin-gonic/gin"
-// "gorm.io/driver/postgres"
-// "gorm.io/gorm"
-// "gorm.io/gorm/logger"
-// "kittymail-database/handlers"
+	"kittymail-database/testutil"
 )
 
 func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
@@ -46,8 +40,8 @@ func TestRegisterUser(t *testing.T) {
 
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d, got %d", http.StatusCreated, response.Code)
 	}
 	body, error := io.ReadAll(response.Body)
 	if error != nil {
@@ -162,8 +156,8 @@ func TestDeleteUser(t *testing.T) {
 
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("expected status %d, got %d", http.StatusAccepted, response.Code)
 	}
 }
 

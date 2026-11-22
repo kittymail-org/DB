@@ -33,8 +33,8 @@ func TestStoreMail(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusAccepted {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, response.Code, response.Body.String())
 	}
 
 	var result struct {
@@ -143,8 +143,8 @@ func TestStoreMailByAdress(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusAccepted {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, response.Code, response.Body.String())
 	}
 	var result struct {
 		IDs []uint `json:"ids"`
@@ -242,33 +242,6 @@ func TestGetMails(t *testing.T) {
 	}
 }
 
-func TestGetMailInfo(t *testing.T) {
-	db := getMailTestDB(t)
-	mail := createMailTestRecord(t, db, models.Mail{
-		From: "sender@example.com",
-		To:   []string{"recipient@example.com"},
-		Raw:  []byte("message"),
-	})
-
-	router := gin.New()
-	router.GET("/mail/info/:mailID", handlers.NewHandlers(db).GetMailInfo)
-	req := httptest.NewRequest(http.MethodGet,
-		"/mail/info/"+strconv.FormatUint(uint64(mail.ID), 10), nil)
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-	}
-	var result models.Mail
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
-	}
-	if result.ID != mail.ID {
-		t.Fatalf("response mail ID = %d, want %d", result.ID, mail.ID)
-	}
-}
-
 func TestSetFlags(t *testing.T) {
 	db := testutil.GetTestDB(t)
 
@@ -312,57 +285,6 @@ func TestSetFlags(t *testing.T) {
 	}
 }
 
-func TestGetFlags(t *testing.T) {
-	db := getMailTestDB(t)
-	mailbox := createMailTestMailbox(t, db)
-	mail := createMailForMailbox(t, db, mailbox, 1, models.Mail{
-		From: "sender@example.com",
-		To:   []string{"recipient@example.com"},
-		Raw:  []byte("message"),
-	})
-
-	if err := db.Model(&models.MailToMailbox{}).
-		Where("mail_id = ? AND mailbox_id = ?", mail.ID, mailbox.ID).
-		Select("Flags").
-		Updates(&models.MailToMailbox{Flags: []string{"Seen", "Flagged"}}).Error; err != nil {
-		t.Fatalf("failed to set test flags: %v", err)
-	}
-
-	defer testutil.CleanUp(db)
-
-	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodGet,
-		fmt.Sprintf("/mail/flags/%d/%d", mail.ID, mailbox.ID), nil)
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-	}
-
-	var result struct {
-		Flags []string `json:"flags"`
-	}
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
-	}
-	if len(result.Flags) != 2 || result.Flags[0] != "Seen" || result.Flags[1] != "Flagged" {
-		t.Fatalf("response flags = %+v, want [Seen Flagged]", result.Flags)
-	}
-}
-
-func TestGetFlagsNotFound(t *testing.T) {
-	db := getMailTestDB(t)
-	router := testutil.GetTestRouter(db)
-
-	req := httptest.NewRequest(http.MethodGet, "/mail/flags/999999999/999999999", nil)
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusNotFound, response.Code, response.Body.String())
-	}
-}
 
 func TestScheduledMail(t *testing.T) {
 	db := getMailTestDB(t)

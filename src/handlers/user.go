@@ -26,10 +26,14 @@ func isDuplicateKeyError(err error) bool {
 		strings.Contains(msg, "already exists")
 }
 
-// TODO Use different param type (this one results in infinite recursion)
+type CreateUserRequest struct {
+	Name     string `json:"name"`
+	Password []byte `json:"password"`
+}
+
 // @Summary Register a new user
 // @Tags User
-// @Param User body models.User true "User to register"
+// @Param User body CreateUserRequest true "User to register"
 // @Success 201 {object} map[string]any
 // @Failure 400 "Missing Arguments"
 // @Failure 406 "Email already exists"
@@ -50,12 +54,12 @@ func (h *Handlers) RegisterUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"Id": user.ID})
+	c.JSON(http.StatusCreated, nil)
 }
 
 type GetUserResponse struct {
 	ID       uint   `json:"id"`
-	Name    string `json:"name"`
+	Name     string `json:"name"`
 	Password []byte `json:"password"`
 }
 
@@ -94,7 +98,7 @@ func (h *Handlers) ExistsUser(c *gin.Context) {
 	name := c.Param("name")
 
 	err := h.DB.Where("name = ?", name).First(&models.User{}).Error
-	if err == gorm.ErrRecordNotFound{
+	if err == gorm.ErrRecordNotFound {
 		c.JSON(http.StatusOK, gin.H{"name_exists": false})
 		return
 	}
@@ -109,7 +113,7 @@ func (h *Handlers) ExistsUser(c *gin.Context) {
 // @Summary Delete a user
 // @Tags User
 // @Param UserID path uint true "User ID"
-// @Success 200
+// @Success 202
 // @Failure 400 "Missing arguments"
 // @Failure 404 "User not found"
 // @Failure 500 "Could not delete user"
@@ -134,5 +138,5 @@ func (h *Handlers) DeleteUser(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, nil)
+	c.JSON(http.StatusAccepted, nil)
 }

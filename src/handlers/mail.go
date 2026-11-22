@@ -31,15 +31,15 @@ type MailRequest struct {
 }
 
 type StoreMailResponse struct {
-	Message string `json:"message"`
-	ID      uint   `json:"id"`
-	UID     uint32 `json:"uid"`
+	ID        uint   `json:"id"`
+	UID       uint32 `json:"uid"`
+	MailboxID uint   `json:"mailbox_id"`
 }
 
 // @Summary Store a mail in the database by mailboxId
 // @Tags Mail
 // @Param Mail body MailRequest true "Mail to store"
-// @Success 202 {object} StoreMailResponse "Returns id and uid of the mail"
+// @Success 201 {object} StoreMailResponse
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -50,7 +50,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		return
 	}
 
-	var assignedUID uint32
+	var resp StoreMailResponse
 	var stored models.Mail
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		var mailbox models.Mailbox
@@ -58,7 +58,6 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 			return err
 		}
 
-		assignedUID = mailbox.UIDNext
 		mailbox.UIDNext++
 		if err := tx.Save(&mailbox).Error; err != nil {
 			return err
@@ -73,10 +72,16 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		if err := tx.Create(&stored).Error; err != nil {
 			return err
 		}
+
+		resp = StoreMailResponse{
+			ID:        stored.ID,
+			UID:       mailbox.UIDNext,
+			MailboxID: mailbox.ID,
+		}
 		return tx.Create(&models.MailToMailbox{
 			MailID:    stored.ID,
 			MailboxID: mailbox.ID,
-			UID:       assignedUID,
+			UID:       resp.UID,
 		}).Error
 	})
 	if err != nil {
@@ -87,7 +92,7 @@ func (h *Handlers) StoreMail(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusAccepted, StoreMailResponse{Message: "Mail stored successfully", ID: stored.ID, UID: assignedUID})
+	c.JSON(http.StatusCreated, resp)
 }
 
 type MailRequestByAdress struct {
@@ -101,7 +106,7 @@ type MailRequestByAdress struct {
 // @Summary Store a mail in the database by adresses
 // @Tags Mail
 // @Param Mail body MailRequestByAdress true "Mail to store"
-// @Success 202 "Returns ids and uids of the mails"
+// @Success 201
 // @Failure 400 "Invalid request body"
 // @Failure 404 "Mailbox not found"
 // @Failure 500 "Could not store mail"
@@ -115,8 +120,6 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "At least one recipient is required"})
 		return
 	}
-
-	var storedUID []uint32
 	var storedIDs []uint
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		seen := make(map[string]struct{}, len(request.To))
@@ -149,7 +152,6 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 				return err
 			}
 			storedIDs = append(storedIDs, stored.ID)
-			storedUID = append(storedUID, assignedUID)
 		}
 		return nil
 	})
@@ -161,10 +163,10 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusAccepted, gin.H{"message": "Mail stored successfully", "ids": storedIDs, "uids": storedUID})
+	c.JSON(http.StatusCreated, gin.H{"ids": storedIDs})
 }
 
-type mailResponse struct {
+type MailResponse struct {
 	ID          uint       `json:"id"`
 	UID         uint       `json:"uid"`
 	From        string     `json:"from"`
@@ -180,7 +182,7 @@ type mailResponse struct {
 // @Param mailboxID path uint true "Mailbox ID"
 // @Param offset path int true "Number of mails to skip"
 // @Param limit path int true "Maximum number of mails to return"
-// @Success 200 {array} mailResponse "List of mails"
+// @Success 200 {array} MailResponse
 // @Failure 400 "Mailbox ID, offset, or limit is invalid"
 // @Router /mail/list/{mailboxID}/{offset}/{limit} [GET]
 func (h *Handlers) GetMails(c *gin.Context) {
@@ -200,7 +202,7 @@ func (h *Handlers) GetMails(c *gin.Context) {
 		return
 	}
 
-	var mails []mailResponse
+	var mails []MailResponse
 	if err := h.DB.Model(&models.Mail{}).
 		Select("mails.*, mail_to_mailboxes.uid").
 		Joins("JOIN mail_to_mailboxes ON mail_to_mailboxes.mail_id = mails.id").
@@ -213,9 +215,9 @@ func (h *Handlers) GetMails(c *gin.Context) {
 		return
 	}
 
-	var response []mailResponse
+	var response []MailResponse
 	for _, mail := range mails {
-		response = append(response, mailResponse{
+		response = append(response, MailResponse{
 			ID:          mail.ID,
 			UID:         mail.UID,
 			From:        mail.From,
@@ -230,42 +232,7 @@ func (h *Handlers) GetMails(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary Get information about a specific mail
-// @Tags Mail
-// @Param mailID path uint true "Mail ID"
-// @Success 200 {object} mailResponse "Mail struct"
-// @Failure 404 "ID Not Found"
-// @Failure 400 "Invalid mail ID"
-// @Failure 500 "Internal Server Error"
-// @Router /mail/info/{mailID} [GET]
-func (h *Handlers) GetMailInfo(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("mailID"))
-	if err != nil || id < 1 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Mail ID is invalid"})
-		return
-	}
-
-	var mail models.Mail
-	if err := h.DB.First(&mail, id).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Mail not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	response := mailResponse{
-		ID:          mail.ID,
-		From:        mail.From,
-		To:          mail.To,
-		Raw:         mail.Raw,
-		ScheduledAt: mail.ScheduledAt,
-		CreatedAt:   mail.CreatedAt,
-	}
-	c.JSON(http.StatusOK, response)
-}
-
-type flagsRequest struct {
+type FlagsRequest struct {
 	MailID    uint     `json:"mail_id"`
 	MailboxID uint     `json:"mailbox_id"`
 	Flags     []string `gorm:"serializer:json" json:"flags"`
@@ -273,14 +240,14 @@ type flagsRequest struct {
 
 // @Summary Set Flags for specific mail to mailbox relation
 // @Tags Mail
-// @Param Mail body flagsRequest true "List of flags to set and ids of mail and mailbox"
-// @Success 201
+// @Param Mail body FlagsRequest true "List of flags to set and ids of mail and mailbox"
+// @Success 202
 // @Failure 400 "Invalid body"
 // @Failure 404 "Couldnt find mail or mailbox id, as described in response"
 // @Failure 500 "Internal server error"
 // @Router /mail/set-flags [patch]
 func (h *Handlers) SetFlags(c *gin.Context) {
-	var req flagsRequest
+	var req FlagsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, nil)
 		return
@@ -327,44 +294,10 @@ func (h *Handlers) SetFlags(c *gin.Context) {
 	c.JSON(http.StatusAccepted, nil)
 }
 
-// @Summary Returns list of flags corresponding to specific mail and mailbox
-// @Tags Mail
-// @Param mail_id path int true "Mail ID"
-// @Param mailbox_id path int true "Mailbox ID"
-// @Success 200 {object} flagsResponse "Mail flags"
-// @Failure 404 "Mail-to-mailbox relationship not found"
-// @Failure 500 "Internal server error"
-// @Router /mail/flags/{mail_id}/{mailbox_id} [get]
-func (h *Handlers) GetFlags(c *gin.Context) {
-	mailId, err := strconv.Atoi(c.Param("mail_id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Mail ID is invalid"})
-		return
-	}
-
-	mailboxId, err := strconv.Atoi(c.Param("mailbox_id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Mailbox ID is invalid"})
-		return
-	}
-
-	var relation models.MailToMailbox
-	if err := h.DB.Where("mail_id = ? AND mailbox_id = ?", mailId, mailboxId).First(&relation).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "mail to mailbox not found"})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, flagsResponse{relation.Flags})
-}
-
 // @Summary Returns all Mails with Scheduled send time
 // @Tags Mail
 // @Param limit path int true "Limit request size"
-// @Success 200 {array} mailResponse "List of all mails with scheduled_at not null"
+// @Success 200 {array} MailResponse
 // @Failure 400 "Limit not a number"
 // @Failure 500 "Internal server error"
 // @Router /mail/scheduled-mails/{limit} [get]
@@ -381,9 +314,9 @@ func (h *Handlers) GetScheduledMails(c *gin.Context) {
 		return
 	}
 
-	var response []mailResponse
+	var response []MailResponse
 	for _, mail := range mails {
-		response = append(response, mailResponse{
+		response = append(response, MailResponse{
 			ID:          mail.ID,
 			From:        mail.From,
 			To:          mail.To,
@@ -399,7 +332,7 @@ func (h *Handlers) GetScheduledMails(c *gin.Context) {
 // @Summary Remove Mail from database
 // @Tags Mail
 // @Param mailID path uint true "Mail ID"
-// @Success 202 "Mail deleted"
+// @Success 202
 // @Failure 400 "Invalid mail ID"
 // @Failure 404 "Mail not found"
 // @Failure 500 "Internal server error"

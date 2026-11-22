@@ -2,7 +2,6 @@ package handlers_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"kittymail-database/models"
 	"kittymail-database/testutil"
 	"net/http"
@@ -74,49 +73,6 @@ func TestGetMailboxes(t *testing.T) {
 	}
 }
 
-func TestMailboxInfo(t *testing.T) {
-	db := testutil.GetTestDB(t)
-
-	testUser, err := testutil.CreateTestUser(db)
-	if err != nil {
-		t.Fatalf("failed to create test user: %v", err)
-	}
-	_, err = testutil.CreateTestMailbox(db, testUser.ID, "test")
-	if err != nil {
-		t.Fatalf("failed to create test mailbox: %v", err)
-	}
-	testMailbox2, err := testutil.CreateTestMailbox(db, testUser.ID, "test2")
-	if err != nil {
-		t.Fatalf("failed to create test mailbox: %v", err)
-	}
-
-	defer testutil.CleanUp(db)
-
-	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodGet, "/mailbox/info/"+strconv.Itoa(int(testMailbox2.ID)), strings.NewReader(``))
-	req.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-	}
-
-	var result struct {
-		ID          uint   `json:"id"`
-		OwnerID     uint   `json:"owner_id"`
-		Name        string `json:"name"`
-		UIDNext     uint32 `json:"uidnext"`
-		UIDValidity uint32 `json:"uidvalidity"`
-	}
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
-	}
-	if result.Name != "test2" || result.OwnerID != testUser.ID || result.UIDNext != 0 || result.UIDValidity != 0 {
-		t.Fatalf("invalid data in response. Data: %+v", result)
-	}
-}
-
 func TestSetName(t *testing.T) {
 	db := testutil.GetTestDB(t)
 
@@ -178,8 +134,8 @@ func TestCopyMail(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, req)
 
-	if response.Code != http.StatusAccepted {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusAccepted, response.Code, response.Body.String())
+	if response.Code != http.StatusCreated {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusCreated, response.Code, response.Body.String())
 	}
 
 	var relation models.MailToMailbox
@@ -221,38 +177,6 @@ func TestSetMailboxFlags(t *testing.T) {
 		t.Fatalf("expected flag test, got %+v", mailbox.Flags)
 	}
 }
-
-func TestGetMailboxFlags(t *testing.T) {
-	db := getMailTestDB(t)
-	mailbox := createMailTestMailbox(t, db)
-	mailbox.Flags = []string{"Seen", "Flagged"}
-	if err := db.Save(mailbox).Error; err != nil {
-		t.Fatalf("failed to set mailbox flags: %v", err)
-	}
-
-	defer testutil.CleanUp(db)
-
-	router := testutil.GetTestRouter(db)
-	req := httptest.NewRequest(http.MethodGet,
-		fmt.Sprintf("/mailbox/flags/%d", mailbox.ID), nil)
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, req)
-
-	if response.Code != http.StatusOK {
-		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
-	}
-
-	var result struct{
-		Flags []string `json:"flags"`
-	}
-	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
-		t.Fatalf("failed to decode response body: %v", err)
-	}
-	if len(result.Flags) != 2 || result.Flags[0] != "Seen" || result.Flags[1] != "Flagged" {
-		t.Fatalf("response flags = %+v, want [Seen Flagged]", result)
-	}
-}
-
 
 func TestDeleteMailbox(t *testing.T) {
 	db := testutil.GetTestDB(t)

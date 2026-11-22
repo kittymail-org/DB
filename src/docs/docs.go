@@ -33,8 +33,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "202": {
-                        "description": "Returns id and uid of the mail",
+                    "201": {
+                        "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/handlers.StoreMailResponse"
                         }
@@ -69,8 +69,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "202": {
-                        "description": "Returns ids and uids of the mails"
+                    "201": {
+                        "description": "Created"
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -101,7 +101,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "202": {
-                        "description": "Mail deleted"
+                        "description": "Accepted"
                     },
                     "400": {
                         "description": "Invalid mail ID"
@@ -111,78 +111,6 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/mail/flags/{mail_id}/{mailbox_id}": {
-            "get": {
-                "tags": [
-                    "Mail"
-                ],
-                "summary": "Returns list of flags corresponding to specific mail and mailbox",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Mail ID",
-                        "name": "mail_id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Mailbox ID",
-                        "name": "mailbox_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Mail flags",
-                        "schema": {
-                            "$ref": "#/definitions/handlers.flagsResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Mail-to-mailbox relationship not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/mail/info/{mailID}": {
-            "get": {
-                "tags": [
-                    "Mail"
-                ],
-                "summary": "Get information about a specific mail",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Mail ID",
-                        "name": "mailID",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Mail struct",
-                        "schema": {
-                            "$ref": "#/definitions/handlers.mailResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid mail ID"
-                    },
-                    "404": {
-                        "description": "ID Not Found"
-                    },
-                    "500": {
-                        "description": "Internal Server Error"
                     }
                 }
             }
@@ -218,11 +146,11 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of mails",
+                        "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/handlers.mailResponse"
+                                "$ref": "#/definitions/handlers.MailResponse"
                             }
                         }
                     },
@@ -249,11 +177,11 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "List of all mails with scheduled_at not null",
+                        "description": "OK",
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/handlers.mailResponse"
+                                "$ref": "#/definitions/handlers.MailResponse"
                             }
                         }
                     },
@@ -279,13 +207,13 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.flagsRequest"
+                            "$ref": "#/definitions/handlers.FlagsRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "201": {
-                        "description": "Created"
+                    "202": {
+                        "description": "Accepted"
                     },
                     "400": {
                         "description": "Invalid body"
@@ -312,13 +240,13 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.copyRequest"
+                            "$ref": "#/definitions/handlers.CopyRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "202": {
-                        "description": "Accepted"
+                    "201": {
+                        "description": "Created"
                     },
                     "400": {
                         "description": "Bad request"
@@ -345,13 +273,16 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.reqCreateMailbox"
+                            "$ref": "#/definitions/handlers.CreateMailboxRequest"
                         }
                     }
                 ],
                 "responses": {
                     "201": {
-                        "description": "Returns mailbox id"
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.CreateMailboxResponse"
+                        }
                     },
                     "404": {
                         "description": "Owner not found"
@@ -396,74 +327,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/mailbox/flags/{mailbox_id}": {
-            "get": {
-                "tags": [
-                    "Mailbox"
-                ],
-                "summary": "Returns list of flags corresponding to specific mailbox",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Mailbox ID",
-                        "name": "mailbox_id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Mailbox flags",
-                        "schema": {
-                            "$ref": "#/definitions/handlers.flagsResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad request"
-                    },
-                    "404": {
-                        "description": "Mailbox not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/mailbox/info/{id}": {
-            "get": {
-                "tags": [
-                    "Mailbox"
-                ],
-                "summary": "Get Mailbox data",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Mailbox ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Mailbox object",
-                        "schema": {
-                            "$ref": "#/definitions/handlers.mailbox"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid mailbox ID"
-                    },
-                    "404": {
-                        "description": "Mailbox not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
         "/mailbox/list/{UserID}": {
             "get": {
                 "tags": [
@@ -485,7 +348,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/handlers.mailboxResponse"
+                                "$ref": "#/definitions/handlers.MailboxResponse"
                             }
                         }
                     },
@@ -508,7 +371,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.mailboxFlagRequest"
+                            "$ref": "#/definitions/handlers.MailboxFlagRequest"
                         }
                     }
                 ],
@@ -541,7 +404,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.nameRequest"
+                            "$ref": "#/definitions/handlers.NameRequest"
                         }
                     }
                 ],
@@ -577,8 +440,8 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK"
+                    "202": {
+                        "description": "Accepted"
                     },
                     "400": {
                         "description": "Missing arguments"
@@ -663,7 +526,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/handlers.CreateUserRequest"
                         }
                     }
                 ],
@@ -689,6 +552,74 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "handlers.CopyRequest": {
+            "type": "object",
+            "properties": {
+                "current_mailbox_id": {
+                    "type": "integer"
+                },
+                "mail_id": {
+                    "type": "integer"
+                },
+                "reciving_mailbox_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.CreateMailboxRequest": {
+            "type": "object",
+            "required": [
+                "name",
+                "owner_id"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.CreateMailboxResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.CreateUserRequest": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "handlers.FlagsRequest": {
+            "type": "object",
+            "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mail_id": {
+                    "type": "integer"
+                },
+                "mailbox_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "handlers.GetUserResponse": {
             "type": "object",
             "properties": {
@@ -776,63 +707,7 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.StoreMailResponse": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "integer"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "uid": {
-                    "type": "integer"
-                }
-            }
-        },
-        "handlers.copyRequest": {
-            "type": "object",
-            "properties": {
-                "current_mailbox_id": {
-                    "type": "integer"
-                },
-                "mail_id": {
-                    "type": "integer"
-                },
-                "reciving_mailbox_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "handlers.flagsRequest": {
-            "type": "object",
-            "properties": {
-                "flags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "mail_id": {
-                    "type": "integer"
-                },
-                "mailbox_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "handlers.flagsResponse": {
-            "type": "object",
-            "properties": {
-                "flags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "handlers.mailResponse": {
+        "handlers.MailResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -870,27 +745,7 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.mailbox": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "integer"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "owner_id": {
-                    "type": "integer"
-                },
-                "uidnext": {
-                    "type": "integer"
-                },
-                "uidvalidity": {
-                    "type": "integer"
-                }
-            }
-        },
-        "handlers.mailboxFlagRequest": {
+        "handlers.MailboxFlagRequest": {
             "type": "object",
             "properties": {
                 "flags": {
@@ -904,9 +759,15 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.mailboxResponse": {
+        "handlers.MailboxResponse": {
             "type": "object",
             "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -921,13 +782,10 @@ const docTemplate = `{
                 },
                 "uidnext": {
                     "type": "integer"
-                },
-                "uidvalidity": {
-                    "type": "integer"
                 }
             }
         },
-        "handlers.nameRequest": {
+        "handlers.NameRequest": {
             "type": "object",
             "properties": {
                 "mailbox_id": {
@@ -938,23 +796,19 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.reqCreateMailbox": {
+        "handlers.StoreMailResponse": {
             "type": "object",
-            "required": [
-                "name",
-                "owner_id"
-            ],
             "properties": {
-                "name": {
-                    "type": "string"
+                "id": {
+                    "type": "integer"
                 },
-                "owner_id": {
+                "mailbox_id": {
+                    "type": "integer"
+                },
+                "uid": {
                     "type": "integer"
                 }
             }
-        },
-        "models.User": {
-            "type": "object"
         }
     }
 }`
