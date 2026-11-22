@@ -272,13 +272,13 @@ type flagsRequest struct {
 }
 
 // @Summary Set Flags for specific mail to mailbox relation
-// @Tags Mailbox
-// @Param Mailbox body flagsRequest true "List of flags to set and ids of mail and mailbox"
+// @Tags Mail
+// @Param Mail body flagsRequest true "List of flags to set and ids of mail and mailbox"
 // @Success 201
 // @Failure 400 "Invalid body"
 // @Failure 404 "Couldnt find mail or mailbox id, as described in response"
 // @Failure 500 "Internal server error"
-// @Router /mailbox/set-flags [patch]
+// @Router /mail/set-flags [patch]
 func (h *Handlers) SetFlags(c *gin.Context) {
 	var req flagsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -331,7 +331,7 @@ func (h *Handlers) SetFlags(c *gin.Context) {
 // @Tags Mail
 // @Param mail_id path int true "Mail ID"
 // @Param mailbox_id path int true "Mailbox ID"
-// @Success 200 {array} flagResponse "Mail flags"
+// @Success 200 {object} flagsResponse "Mail flags"
 // @Failure 404 "Mail-to-mailbox relationship not found"
 // @Failure 500 "Internal server error"
 // @Router /mail/flags/{mail_id}/{mailbox_id} [get]
@@ -358,7 +358,7 @@ func (h *Handlers) GetFlags(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, relation.Flags)
+	c.JSON(http.StatusOK, flagsResponse{relation.Flags})
 }
 
 // @Summary Returns all Mails with Scheduled send time

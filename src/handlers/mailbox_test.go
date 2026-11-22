@@ -242,11 +242,13 @@ func TestGetMailboxFlags(t *testing.T) {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, response.Code, response.Body.String())
 	}
 
-	var result []string
+	var result struct{
+		Flags []string `json:"flags"`
+	}
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result) != 2 || result[0] != "Seen" || result[1] != "Flagged" {
+	if len(result.Flags) != 2 || result.Flags[0] != "Seen" || result.Flags[1] != "Flagged" {
 		t.Fatalf("response flags = %+v, want [Seen Flagged]", result)
 	}
 }

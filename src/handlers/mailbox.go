@@ -251,15 +251,13 @@ func (h *Handlers) CopyMailToAnotherMailbox(c *gin.Context) {
 }
 
 type mailboxFlagRequest struct {
-	MailID    uint     `json:"mail_id"`
 	MailboxID uint     `json:"mailbox_id"`
 	Flags     []string `gorm:"serializer:json" json:"flags"`
 }
 
-
-// @Summary Set Flags for specific mail to mailbox relation
+// @Summary Set Flags for specific mailbox
 // @Tags Mailbox
-// @Param Mailbox body flagsRequest true "List of flags to set and ids of mail and mailbox"
+// @Param Mailbox body mailboxFlagRequest true "List of flags to set and ids of mail and mailbox"
 // @Success 201
 // @Failure 400 "Invalid body"
 // @Failure 404 "Couldnt find mail or mailbox id, as described in response"
@@ -293,12 +291,16 @@ func (h *Handlers) SetMailboxFlags(c *gin.Context) {
 	c.JSON(http.StatusAccepted, nil)
 }
 
-// @Summary Returns list of flags corresponding to specific mail and mailbox
+type flagsResponse struct {
+	Flags []string `json:"flags"`
+}
+
+// @Summary Returns list of flags corresponding to specific mailbox
 // @Tags Mailbox
-// @Param mail_id path int true "Mail ID"
 // @Param mailbox_id path int true "Mailbox ID"
-// @Success 200 {array} flagResponse "Mail flags"
-// @Failure 404 "Mail-to-mailbox relationship not found"
+// @Success 200 {object} flagsResponse "Mailbox flags"
+// @Success 400 "Bad request"
+// @Failure 404 "Mailbox not found"
 // @Failure 500 "Internal server error"
 // @Router /mailbox/flags/{mailbox_id} [get]
 func (h *Handlers) GetMailboxFlags(c *gin.Context) {
@@ -311,16 +313,15 @@ func (h *Handlers) GetMailboxFlags(c *gin.Context) {
 	var mailbox models.Mailbox
 	if err := h.DB.Where("id = ?", mailboxId).First(&mailbox).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "mail to mailbox not found"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Mailbox not found"})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, mailbox.Flags)
+	c.JSON(http.StatusOK, flagsResponse{mailbox.Flags})
 }
-
 
 // @Summary Delete a mailbox and its mail relations
 // @Tags Mailbox

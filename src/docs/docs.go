@@ -34,7 +34,10 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "202": {
-                        "description": "Returns id and uid of the mail"
+                        "description": "Returns id and uid of the mail",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.StoreMailResponse"
+                        }
                     },
                     "400": {
                         "description": "Invalid request body"
@@ -105,6 +108,44 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Mail not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mail/flags/{mail_id}/{mailbox_id}": {
+            "get": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Returns list of flags corresponding to specific mail and mailbox",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Mail ID",
+                        "name": "mail_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Mailbox ID",
+                        "name": "mailbox_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mail flags",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.flagsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Mail-to-mailbox relationship not found"
                     },
                     "500": {
                         "description": "Internal server error"
@@ -225,6 +266,39 @@ const docTemplate = `{
                 }
             }
         },
+        "/mail/set-flags": {
+            "patch": {
+                "tags": [
+                    "Mail"
+                ],
+                "summary": "Set Flags for specific mail to mailbox relation",
+                "parameters": [
+                    {
+                        "description": "List of flags to set and ids of mail and mailbox",
+                        "name": "Mail",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.flagsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Invalid body"
+                    },
+                    "404": {
+                        "description": "Couldnt find mail or mailbox id, as described in response"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/mailbox/copy-mail": {
             "post": {
                 "tags": [
@@ -291,6 +365,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/mailbox/delete/{id}": {
+            "delete": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Delete a mailbox and its mail relations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Mailbox ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Invalid mailbox ID"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/mailbox/flags/{mailbox_id}": {
+            "get": {
+                "tags": [
+                    "Mailbox"
+                ],
+                "summary": "Returns list of flags corresponding to specific mailbox",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Mailbox ID",
+                        "name": "mailbox_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mailbox flags",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.flagsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request"
+                    },
+                    "404": {
+                        "description": "Mailbox not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/mailbox/info/{id}": {
             "get": {
                 "tags": [
@@ -310,7 +449,7 @@ const docTemplate = `{
                     "200": {
                         "description": "Mailbox object",
                         "schema": {
-                            "$ref": "#/definitions/handlers.Mailbox"
+                            "$ref": "#/definitions/handlers.mailbox"
                         }
                     },
                     "400": {
@@ -346,7 +485,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/handlers.Mailbox"
+                                "$ref": "#/definitions/handlers.mailboxResponse"
                             }
                         }
                     },
@@ -361,7 +500,7 @@ const docTemplate = `{
                 "tags": [
                     "Mailbox"
                 ],
-                "summary": "Set Flags for specific mail to mailbox relation",
+                "summary": "Set Flags for specific mailbox",
                 "parameters": [
                     {
                         "description": "List of flags to set and ids of mail and mailbox",
@@ -369,7 +508,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/handlers.flagsRequest"
+                            "$ref": "#/definitions/handlers.mailboxFlagRequest"
                         }
                     }
                 ],
@@ -637,22 +776,16 @@ const docTemplate = `{
                 }
             }
         },
-        "handlers.Mailbox": {
+        "handlers.StoreMailResponse": {
             "type": "object",
             "properties": {
                 "id": {
                     "type": "integer"
                 },
-                "name": {
+                "message": {
                     "type": "string"
                 },
-                "owner_id": {
-                    "type": "integer"
-                },
-                "uidnext": {
-                    "type": "integer"
-                },
-                "uidvalidity": {
+                "uid": {
                     "type": "integer"
                 }
             }
@@ -685,6 +818,17 @@ const docTemplate = `{
                 },
                 "mailbox_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "handlers.flagsResponse": {
+            "type": "object",
+            "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -722,6 +866,63 @@ const docTemplate = `{
                     }
                 },
                 "uid": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.mailbox": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner_id": {
+                    "type": "integer"
+                },
+                "uidnext": {
+                    "type": "integer"
+                },
+                "uidvalidity": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.mailboxFlagRequest": {
+            "type": "object",
+            "properties": {
+                "flags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mailbox_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.mailboxResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "num_of_mails": {
+                    "type": "integer"
+                },
+                "owner_id": {
+                    "type": "integer"
+                },
+                "uidnext": {
+                    "type": "integer"
+                },
+                "uidvalidity": {
                     "type": "integer"
                 }
             }

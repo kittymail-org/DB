@@ -58,17 +58,13 @@ definitions:
     - from
     - to
     type: object
-  handlers.Mailbox:
+  handlers.StoreMailResponse:
     properties:
       id:
         type: integer
-      name:
+      message:
         type: string
-      owner_id:
-        type: integer
-      uidnext:
-        type: integer
-      uidvalidity:
+      uid:
         type: integer
     type: object
   handlers.copyRequest:
@@ -90,6 +86,13 @@ definitions:
         type: integer
       mailbox_id:
         type: integer
+    type: object
+  handlers.flagsResponse:
+    properties:
+      flags:
+        items:
+          type: string
+        type: array
     type: object
   handlers.mailResponse:
     properties:
@@ -114,6 +117,43 @@ definitions:
           type: string
         type: array
       uid:
+        type: integer
+    type: object
+  handlers.mailbox:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      owner_id:
+        type: integer
+      uidnext:
+        type: integer
+      uidvalidity:
+        type: integer
+    type: object
+  handlers.mailboxFlagRequest:
+    properties:
+      flags:
+        items:
+          type: string
+        type: array
+      mailbox_id:
+        type: integer
+    type: object
+  handlers.mailboxResponse:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      num_of_mails:
+        type: integer
+      owner_id:
+        type: integer
+      uidnext:
+        type: integer
+      uidvalidity:
         type: integer
     type: object
   handlers.nameRequest:
@@ -152,6 +192,8 @@ paths:
       responses:
         "202":
           description: Returns id and uid of the mail
+          schema:
+            $ref: '#/definitions/handlers.StoreMailResponse'
         "400":
           description: Invalid request body
         "404":
@@ -200,6 +242,31 @@ paths:
         "500":
           description: Internal server error
       summary: Remove Mail from database
+      tags:
+      - Mail
+  /mail/flags/{mail_id}/{mailbox_id}:
+    get:
+      parameters:
+      - description: Mail ID
+        in: path
+        name: mail_id
+        required: true
+        type: integer
+      - description: Mailbox ID
+        in: path
+        name: mailbox_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: Mail flags
+          schema:
+            $ref: '#/definitions/handlers.flagsResponse'
+        "404":
+          description: Mail-to-mailbox relationship not found
+        "500":
+          description: Internal server error
+      summary: Returns list of flags corresponding to specific mail and mailbox
       tags:
       - Mail
   /mail/info/{mailID}:
@@ -276,6 +343,27 @@ paths:
       summary: Returns all Mails with Scheduled send time
       tags:
       - Mail
+  /mail/set-flags:
+    patch:
+      parameters:
+      - description: List of flags to set and ids of mail and mailbox
+        in: body
+        name: Mail
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.flagsRequest'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Invalid body
+        "404":
+          description: Couldnt find mail or mailbox id, as described in response
+        "500":
+          description: Internal server error
+      summary: Set Flags for specific mail to mailbox relation
+      tags:
+      - Mail
   /mailbox/copy-mail:
     post:
       parameters:
@@ -318,6 +406,48 @@ paths:
       summary: Creates a new mailbox
       tags:
       - Mailbox
+  /mailbox/delete/{id}:
+    delete:
+      parameters:
+      - description: Mailbox ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Invalid mailbox ID
+        "404":
+          description: Mailbox not found
+        "500":
+          description: Internal server error
+      summary: Delete a mailbox and its mail relations
+      tags:
+      - Mailbox
+  /mailbox/flags/{mailbox_id}:
+    get:
+      parameters:
+      - description: Mailbox ID
+        in: path
+        name: mailbox_id
+        required: true
+        type: integer
+      responses:
+        "200":
+          description: Mailbox flags
+          schema:
+            $ref: '#/definitions/handlers.flagsResponse'
+        "400":
+          description: Bad request
+        "404":
+          description: Mailbox not found
+        "500":
+          description: Internal server error
+      summary: Returns list of flags corresponding to specific mailbox
+      tags:
+      - Mailbox
   /mailbox/info/{id}:
     get:
       parameters:
@@ -330,7 +460,7 @@ paths:
         "200":
           description: Mailbox object
           schema:
-            $ref: '#/definitions/handlers.Mailbox'
+            $ref: '#/definitions/handlers.mailbox'
         "400":
           description: Invalid mailbox ID
         "404":
@@ -353,7 +483,7 @@ paths:
           description: List of mailboxes
           schema:
             items:
-              $ref: '#/definitions/handlers.Mailbox'
+              $ref: '#/definitions/handlers.mailboxResponse'
             type: array
         "500":
           description: Failed to get mailbox information
@@ -368,7 +498,7 @@ paths:
         name: Mailbox
         required: true
         schema:
-          $ref: '#/definitions/handlers.flagsRequest'
+          $ref: '#/definitions/handlers.mailboxFlagRequest'
       responses:
         "201":
           description: Created
@@ -378,7 +508,7 @@ paths:
           description: Couldnt find mail or mailbox id, as described in response
         "500":
           description: Internal server error
-      summary: Set Flags for specific mail to mailbox relation
+      summary: Set Flags for specific mailbox
       tags:
       - Mailbox
   /mailbox/set-name:
