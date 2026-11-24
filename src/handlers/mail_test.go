@@ -102,35 +102,24 @@ func TestStoreMailByAdress(t *testing.T) {
 		}
 	}
 	mailboxes := []models.Mailbox{
-		{Owner: users[0].ID, Name: "inbox"},
-		{Owner: users[1].ID, Name: "inbox"},
+		{Owner: users[0].ID, Name: "Send"},
+		{Owner: users[1].ID, Name: "INBOX"},
 	}
 	for i := range mailboxes {
 		if err := db.Create(&mailboxes[i]).Error; err != nil {
 			t.Fatalf("failed to create test mailbox: %v", err)
 		}
 	}
-	var mailIDs []uint
-	t.Cleanup(func() {
-		if err := db.Where("mail_id IN ?", mailIDs).Delete(&models.MailToMailbox{}).Error; err != nil {
-			t.Errorf("failed to clean up mail associations: %v", err)
-		}
-		if err := db.Unscoped().Where("id IN ?", mailIDs).Delete(&models.Mail{}).Error; err != nil {
-			t.Errorf("failed to clean up test mails: %v", err)
-		}
-		if err := db.Unscoped().Where("id IN ?", []uint{mailboxes[0].ID, mailboxes[1].ID}).Delete(&models.Mailbox{}).Error; err != nil {
-			t.Errorf("failed to clean up test mailboxes: %v", err)
-		}
-		if err := db.Unscoped().Where("id IN ?", []uint{users[0].ID, users[1].ID}).Delete(&models.User{}).Error; err != nil {
-			t.Errorf("failed to clean up test users: %v", err)
-		}
-	})
+
+	defer testutil.CleanUp(db)
+
+	var storedMailID uint
 
 	router := testutil.GetTestRouter(db)
 	scheduledAt := time.Now().Add(time.Hour).Truncate(time.Microsecond)
 	body, err := json.Marshal(handlers.MailRequestByAdress{
-		From:        "sender-" + suffix + "@example.com",
-		To:          []string{users[0].Name, users[1].Name},
+		From:        users[0].Name,
+		To:          []string{users[1].Name, users[1].Name},
 		Raw:         []byte("test message"),
 		Flags:       []string{"Seen"},
 		ScheduledAt: &scheduledAt,
@@ -152,28 +141,36 @@ func TestStoreMailByAdress(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	if len(result.IDs) != 2 {
-		t.Fatalf("expected 2 stored mail IDs, got %v", result.IDs)
+	if len(result.IDs) != 1 {
+		t.Fatalf("expected one stored mail ID, got %v", result.IDs)
 	}
-	mailIDs = result.IDs
+	storedMailID = result.IDs[0]
+	var storedCount int64
+	if err := db.Model(&models.Mail{}).Where(`"from" = ?`, users[0].Name).Count(&storedCount).Error; err != nil {
+		t.Fatalf("failed to count stored mail: %v", err)
+	}
+	if storedCount != 1 {
+		t.Fatalf("expected one stored mail, got %d", storedCount)
+	}
+	var stored models.Mail
+	if err := db.First(&stored, storedMailID).Error; err != nil {
+		t.Fatalf("failed to load stored mail: %v", err)
+	}
+	if stored.From != users[0].Name || string(stored.Raw) != "test message" ||
+		len(stored.To) != 2 || stored.To[0] != users[1].Name || stored.To[1] != users[1].Name {
+		t.Errorf("stored mail has unexpected content: %+v", stored)
+	}
+	if stored.ScheduledAt == nil || !stored.ScheduledAt.Equal(scheduledAt) {
+		t.Errorf("scheduled_at = %v, want %v", stored.ScheduledAt, scheduledAt)
+	}
 
-	for i, mailbox := range mailboxes {
-		var stored models.Mail
-		if err := db.First(&stored, mailIDs[i]).Error; err != nil {
-			t.Fatalf("failed to load mail for %q: %v", mailbox.Name, err)
-		}
-		if stored.From != "sender-"+suffix+"@example.com" || string(stored.Raw) != "test message" ||
-			len(stored.To) != 2 || stored.To[i] != users[i].Name {
-			t.Errorf("stored mail for %q has unexpected content: %+v", mailbox.Name, stored)
-		}
-		if !stored.ScheduledAt.Equal(scheduledAt.Truncate(time.Microsecond)) {
-			t.Errorf("scheduled_at for %q = %v, want %v", mailbox.Name, stored.ScheduledAt, scheduledAt.Truncate(time.Microsecond))
-		}
-
+	for _, mailbox := range mailboxes {
 		var association models.MailToMailbox
 		if err := db.Where("mail_id = ? AND mailbox_id = ?", stored.ID, mailbox.ID).
 			First(&association).Error; err != nil {
 			t.Errorf("mail %d is not associated with mailbox %d: %v", stored.ID, mailbox.ID, err)
+		} else if len(association.Flags) != 1 || association.Flags[0] != "Seen" {
+			t.Errorf("mail flags in mailbox %d = %v, want [Seen]", mailbox.ID, association.Flags)
 		}
 
 		var updatedMailbox models.Mailbox
@@ -284,7 +281,6 @@ func TestSetFlags(t *testing.T) {
 		t.Fatalf("expected flag test, got %+v", relation.Flags)
 	}
 }
-
 
 func TestScheduledMail(t *testing.T) {
 	db := getMailTestDB(t)

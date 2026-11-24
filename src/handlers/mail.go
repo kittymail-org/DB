@@ -103,6 +103,50 @@ type MailRequestByAdress struct {
 	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
+func attachMailToMailbox(tx *gorm.DB, name string, preferredMailbox string, mailID uint, flags []string, seenMailboxes map[uint]struct{}) error {
+	var mailbox models.Mailbox
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Joins("JOIN users ON users.id = mailboxes.owner").
+		Where("users.name = ? AND mailboxes.name = ?", name, preferredMailbox).
+		First(&mailbox).Error
+	if err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		// Fall back to the user's first mailbox when the preferred mailbox is absent.
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Joins("JOIN users ON users.id = mailboxes.owner").
+			Where("users.name = ?", name).
+			Order("mailboxes.id").
+			First(&mailbox).Error; err != nil {
+			return err
+		}
+	}
+
+	if _, ok := seenMailboxes[mailbox.ID]; ok {
+		return nil
+	}
+
+	assignedUID := mailbox.UIDNext
+	mailbox.UIDNext++
+	if err := tx.Save(&mailbox).Error; err != nil {
+		return err
+	}
+
+	if err := tx.Create(&models.MailToMailbox{
+		MailID:    mailID,
+		MailboxID: mailbox.ID,
+		UID:       assignedUID,
+		Flags:     flags,
+	}).Error; err != nil {
+		return err
+	}
+	seenMailboxes[mailbox.ID] = struct{}{}
+
+	return nil
+}
+
 // @Summary Store a mail in the database by adresses
 // @Tags Mail
 // @Param Mail body MailRequestByAdress true "Mail to store"
@@ -122,37 +166,36 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 	}
 	var storedIDs []uint
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		stored := models.Mail{
+			From:        request.From,
+			To:          request.To,
+			Raw:         request.Raw,
+			ScheduledAt: truncateTime(request.ScheduledAt),
+		}
+		if err := tx.Create(&stored).Error; err != nil {
+			return err
+		}
+
+		seenMailboxes := make(map[uint]struct{}, len(request.To)+1)
 		seen := make(map[string]struct{}, len(request.To))
+
+		// Associate the mail with each recipient's inbox.
 		for _, name := range request.To {
 			if _, ok := seen[name]; ok {
 				continue
 			}
 			seen[name] = struct{}{}
-
-			var mailbox models.Mailbox
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Joins("JOIN users ON users.id = mailboxes.owner").Where("users.name = ?", name).First(&mailbox).Error; err != nil {
+			if err := attachMailToMailbox(tx, name, "INBOX", stored.ID, request.Flags, seenMailboxes); err != nil {
 				return err
 			}
-			assignedUID := mailbox.UIDNext
-			mailbox.UIDNext++
-			if err := tx.Save(&mailbox).Error; err != nil {
-				return err
-			}
-
-			stored := models.Mail{
-				From:        request.From,
-				To:          request.To,
-				Raw:         request.Raw,
-				ScheduledAt: truncateTime(request.ScheduledAt),
-			}
-			if err := tx.Create(&stored).Error; err != nil {
-				return err
-			}
-			if err := tx.Create(&models.MailToMailbox{MailID: stored.ID, MailboxID: mailbox.ID, UID: assignedUID}).Error; err != nil {
-				return err
-			}
-			storedIDs = append(storedIDs, stored.ID)
 		}
+
+		// Associate the mail with the sender's sent mailbox.
+		if err := attachMailToMailbox(tx, request.From, "Send", stored.ID, request.Flags, seenMailboxes); err != nil {
+			return err
+		}
+
+		storedIDs = append(storedIDs, stored.ID)
 		return nil
 	})
 	if err != nil {
