@@ -41,7 +41,8 @@ type CreateUserRequest struct {
 // @Router /user/register [post]
 func (h *Handlers) RegisterUser(c *gin.Context) {
 	var user models.User
-	if err := c.BindJSON(&user); err != nil {
+	if err := c.BindJSON(&user); err != nil || user.Name == "" {
+		c.JSON(http.StatusBadRequest, nil)
 		return
 	}
 

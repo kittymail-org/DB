@@ -28,13 +28,11 @@ func TestRegisterUserRejectsMalformedJSON(t *testing.T) {
 	}
 }
 
-var userID int
-
 func TestRegisterUser(t *testing.T) {
 	db := testutil.GetTestDB(t)
 	router := testutil.GetTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"email":"test@example.com","password":"c2VjcmV0"}`))
+	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"name":"Test","password":"c2VjcmV0"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -53,15 +51,22 @@ func TestRegisterUser(t *testing.T) {
 	if err := json.Unmarshal(body, &result); err != nil {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
-	userID = result.ID
-	t.Logf("registered user ID: %d", userID)
+
+	testutil.CleanUp(db)
 }
 
 func TestRegisterUserDuplicate(t *testing.T) {
 	db := testutil.GetTestDB(t)
 	router := testutil.GetTestRouter(db)
+	
+	_, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("Couldnt create test user")
+	}
 
-	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"email":"test@example.com","password":"c2VjcmV0"}`))
+	defer testutil.CleanUp(db)
+
+	req := httptest.NewRequest(http.MethodPost, "/user/register", strings.NewReader(`{"name":"Test","password":"c2VjcmV0"}`))
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -80,6 +85,8 @@ func TestIfExistsEmails(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Couldnt create test user: %+v", err.Error())
 	}
+
+	defer testutil.CleanUp(db)
 
 	req := httptest.NewRequest(http.MethodGet, "/user/exists/"+testUser.Name, nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -135,7 +142,14 @@ func TestGetUser(t *testing.T) {
 	db := testutil.GetTestDB(t)
 	router := testutil.GetTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodGet, "/user/get?Email=test@example.com", nil)
+	_, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("Couldnt create test user")
+	}
+
+	defer testutil.CleanUp(db)
+
+	req := httptest.NewRequest(http.MethodGet, "/user/get?Name=Test", nil)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -150,18 +164,20 @@ func TestDeleteUser(t *testing.T) {
 	db := testutil.GetTestDB(t)
 	router := testutil.GetTestRouter(db)
 
-	req := httptest.NewRequest(http.MethodDelete, "/user/delete/"+strconv.Itoa(userID), nil)
+	testUser, err := testutil.CreateTestUser(db)
+	if err != nil {
+		t.Fatalf("Couldnt create test user: %+v", err.Error())
+	}
+
+	defer testutil.CleanUp(db)
+
+	req := httptest.NewRequest(http.MethodDelete, "/user/delete/"+strconv.Itoa(int(testUser.ID)), nil)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
 	router.ServeHTTP(response, req)
 
 	if response.Code != http.StatusAccepted {
-		t.Fatalf("expected status %d, got %d", http.StatusAccepted, response.Code)
+		t.Fatalf("expected status %d, got %d: %+v", http.StatusAccepted, response.Code, response.Body.String())
 	}
-}
-
-func TestCleanupUser(t *testing.T) {
-	db := testutil.GetTestDB(t)
-	db.Exec("DELETE FROM users")
 }
