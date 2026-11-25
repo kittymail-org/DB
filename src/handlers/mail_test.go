@@ -102,7 +102,7 @@ func TestStoreMailByAdress(t *testing.T) {
 		}
 	}
 	mailboxes := []models.Mailbox{
-		{Owner: users[0].ID, Name: "Send"},
+		{Owner: users[0].ID, Name: "Sent"},
 		{Owner: users[1].ID, Name: "INBOX"},
 	}
 	for i := range mailboxes {
@@ -197,6 +197,13 @@ func TestGetMails(t *testing.T) {
 		To:   []string{"recipient@example.com"},
 		Raw:  []byte("second"),
 	})
+	scheduledAt := time.Now().Add(time.Hour).Truncate(time.Microsecond)
+	futureMail := createMailForMailbox(t, db, mailbox, 43, models.Mail{
+		From: "sender@example.com",
+		To:   []string{"recipient@example.com"},
+		Raw:  []byte("second"),
+		ScheduledAt: &scheduledAt,
+	})
 	createMailForMailbox(t, db, otherMailbox, 1, models.Mail{
 		From: "other@example.com",
 		To:   []string{"other@example.com"},
@@ -236,6 +243,11 @@ func TestGetMails(t *testing.T) {
 	}
 	if result[1].UID != 43 {
 		t.Fatalf("second response mail UID = %d, want 43", result[1].UID)
+	}
+	for _, mail := range result {
+		if mail.ID == futureMail.ID {
+			t.Fatalf("scheduled mail %d should not be in the result", futureMail.ID)
+		}
 	}
 }
 

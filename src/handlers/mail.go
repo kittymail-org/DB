@@ -191,7 +191,7 @@ func (h *Handlers) StoreMailByAdress(c *gin.Context) {
 		}
 
 		// Associate the mail with the sender's sent mailbox.
-		if err := attachMailToMailbox(tx, request.From, "Send", stored.ID, request.Flags, seenMailboxes); err != nil {
+		if err := attachMailToMailbox(tx, request.From, "Sent", stored.ID, request.Flags, seenMailboxes); err != nil {
 			return err
 		}
 
@@ -247,9 +247,9 @@ func (h *Handlers) GetMails(c *gin.Context) {
 
 	var mails []MailResponse
 	if err := h.DB.Model(&models.Mail{}).
-		Select("mails.*, mail_to_mailboxes.uid").
+		Select("mails.*, mail_to_mailboxes.uid, mail_to_mailboxes.flags").
 		Joins("JOIN mail_to_mailboxes ON mail_to_mailboxes.mail_id = mails.id").
-		Where("mail_to_mailboxes.mailbox_id = ?", mailboxID).
+		Where("mail_to_mailboxes.mailbox_id = ? AND mails.scheduled_at IS NULL", mailboxID).
 		Order("mails.id ASC").
 		Offset(offset).
 		Limit(limit).
